@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace Creative &mdash; Ops Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F5F6FA;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, #ECEEF6 0%, #F5F6FA 55%);
+  --surface:#FFFFFF;
+  --surface-2:#F1F2F7;
+  --surface-3:#E8EAF1;
+  --border:#DFE2EA;
+  --text:#20232E;
+  --muted:#636B7E;
+  --muted-2:#8890A0;
+  --teal:#0FB89C;
+  --teal-dim:rgba(15,184,156,.12);
+  --pink:#E31C63;
+  --pink-dim:rgba(227,28,99,.10);
+  --amber:#D97F0A;
+  --amber-dim:rgba(217,127,10,.12);
+  --danger:#E5484D;
+  --good:#189A5D;
+  --radius:16px;
+  --radius-sm:10px;
+  --shadow: 0 20px 40px -20px rgba(20,24,40,.14);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg-grad);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--teal);color:#0E1015;}
+.mono{font-family:'JetBrains Mono',monospace;}
+h1,h2,h3,.display{font-family:'Sora',sans-serif;}
+button{font-family:inherit;cursor:pointer;}
+input,select{font-family:inherit;}
+a{color:inherit;}
+
+/* ---------- LOGIN ---------- */
+#login-screen{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  position:relative;
+  overflow:hidden;
+}
+#login-screen::before{
+  content:"";
+  position:absolute; inset:0;
+  background:
+    radial-gradient(600px 300px at 15% 20%, var(--teal-dim), transparent 60%),
+    radial-gradient(600px 300px at 85% 15%, var(--pink-dim), transparent 60%),
+    radial-gradient(700px 400px at 50% 100%, var(--amber-dim), transparent 60%);
+  pointer-events:none;
+}
+.login-card{
+  position:relative;
+  width:100%; max-width:460px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:40px 36px 32px;
+  box-shadow:var(--shadow);
+}
+.login-eyebrow{
+  display:flex; align-items:center; gap:8px;
+  font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:14px; font-weight:600;
+}
+.login-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px var(--teal-dim);}
+.login-title{font-size:28px; font-weight:800; margin:0 0 6px; line-height:1.15;}
+.login-sub{color:var(--muted); font-size:14.5px; margin:0 0 28px; line-height:1.5;}
+.member-grid{display:flex; flex-direction:column; gap:10px;}
+.member-btn{
+  display:flex; align-items:center; gap:14px;
+  width:100%; text-align:left;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:13px 14px;
+  color:var(--text);
+  transition:border-color .15s ease, transform .15s ease, background .15s ease;
+}
+.member-btn:hover{border-color:var(--accent,var(--teal)); background:var(--surface-3); transform:translateY(-1px);}
+.member-avatar{
+  width:42px;height:42px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Sora',sans-serif; font-weight:700; font-size:15px;
+  flex-shrink:0;
+}
+.member-info{flex:1; min-width:0;}
+.member-name{font-weight:700; font-size:15px;}
+.member-role{font-size:12.5px; color:var(--muted); margin-top:1px;}
+.member-arrow{color:var(--muted-2); font-size:18px;}
+.login-foot{margin-top:24px; font-size:12px; color:var(--muted-2); line-height:1.6; border-top:1px solid var(--border); padding-top:16px;}
+
+/* ---------- APP SHELL ---------- */
+#app-screen{display:none; min-height:100vh;}
+.shell{display:flex; min-height:100vh;}
+.sidebar{
+  width:250px; flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  padding:22px 16px;
+  position:sticky; top:0; height:100vh;
+}
+.brand{display:flex; align-items:center; gap:10px; padding:4px 8px 22px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg, var(--teal), var(--pink));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800; font-family:'Sora',sans-serif; color:#0E1015; font-size:15px;
+}
+.brand-text{font-family:'Sora',sans-serif; font-weight:700; font-size:15px; line-height:1.2;}
+.brand-text span{display:block; font-size:10.5px; color:var(--muted); font-weight:500; letter-spacing:.06em; text-transform:uppercase;}
+
+.nav-group-label{font-size:11px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.1em; padding:14px 10px 8px; font-weight:600;}
+.nav-item{
+  display:flex; align-items:center; gap:11px;
+  padding:10px 10px; border-radius:10px;
+  color:var(--muted); font-size:14px; font-weight:600;
+  border:1px solid transparent; margin-bottom:2px;
+  background:transparent; width:100%; text-align:left;
+}
+.nav-item .nav-dot{width:8px;height:8px;border-radius:50%;background:currentColor; opacity:.5; flex-shrink:0;}
+.nav-item:hover{background:var(--surface-2); color:var(--text);}
+.nav-item.active{background:var(--surface-2); color:var(--text); border-color:var(--border);}
+.nav-item.active .nav-dot{opacity:1; box-shadow:0 0 0 4px var(--dot-glow, transparent);}
+
+.sidebar-foot{margin-top:auto; padding-top:16px; border-top:1px solid var(--border);}
+.user-chip{display:flex; align-items:center; gap:10px; padding:8px; border-radius:10px;}
+.user-chip .member-avatar{width:34px;height:34px;font-size:12.5px;border-radius:9px;}
+.user-chip-name{font-size:13.5px; font-weight:700;}
+.user-chip-role{font-size:11px; color:var(--muted);}
+.logout-btn{
+  margin-top:10px; width:100%; background:none; border:1px solid var(--border);
+  color:var(--muted); padding:9px; border-radius:9px; font-size:12.5px; font-weight:600;
+}
+.logout-btn:hover{color:var(--danger); border-color:var(--danger);}
+
+.main{flex:1; min-width:0; padding:30px 38px 60px;}
+.page-header{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:26px;}
+.page-header h1{font-size:23px; margin:0 0 4px; font-weight:800;}
+.page-header p{margin:0; color:var(--muted); font-size:14px;}
+.header-date{font-size:12.5px; color:var(--muted-2); text-align:right;}
+
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* stat cards */
+.stat-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:26px;}
+.stat-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:18px 18px 16px;
+}
+.stat-card .stat-label{font-size:11.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+.stat-card .stat-label .sq{width:7px;height:7px;border-radius:2px;}
+.stat-card .stat-value{font-family:'Sora',sans-serif; font-size:26px; font-weight:700; letter-spacing:-.01em;}
+.stat-card .stat-sub{font-size:12px; color:var(--muted-2); margin-top:4px;}
+
+/* cards / panels */
+.panel{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:22px; overflow:hidden;}
+.panel-head{display:flex; align-items:center; justify-content:space-between; padding:18px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:10px;}
+.panel-head h3{margin:0; font-size:15.5px; font-weight:700;}
+.panel-head .sub{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.panel-body{padding:20px;}
+
+/* forms */
+.form-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end;}
+.field label{display:block; font-size:11.5px; font-weight:600; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em;}
+.field input, .field select{
+  width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+  padding:10px 11px; border-radius:9px; font-size:13.5px;
+}
+.field input:focus, .field select:focus{outline:none; border-color:var(--teal);}
+.field-check{display:flex; align-items:center; gap:8px; padding-bottom:10px;}
+.field-check input{width:auto;}
+.btn{
+  border:none; border-radius:9px; padding:10px 18px; font-weight:700; font-size:13.5px;
+  color:#0E1015; white-space:nowrap;
+}
+.btn-teal{background:var(--teal);}
+.btn-pink{background:var(--pink); color:#fff;}
+.btn-amber{background:var(--amber);}
+.btn-ghost{background:transparent; border:1px solid var(--border); color:var(--muted);}
+.btn-ghost:hover{color:var(--text); border-color:var(--muted);}
+.btn-sm{padding:6px 10px; font-size:12px; border-radius:7px;}
+
+/* table */
+.table-wrap{overflow-x:auto;}
+table{width:100%; border-collapse:collapse; font-size:13px;}
+thead th{
+  text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted-2);
+  padding:10px 12px; border-bottom:1px solid var(--border); font-weight:700; white-space:nowrap;
+}
+tbody td{padding:11px 12px; border-bottom:1px solid var(--border); color:var(--text); white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface-2);}
+.badge{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:700;}
+.badge-done{background:rgba(57,217,138,.12); color:var(--good);}
+.badge-pending{background:rgba(255,178,56,.14); color:var(--amber);}
+.badge-progress{background:rgba(47,230,201,.14); color:var(--teal);}
+.badge-off{background:rgba(139,147,163,.14); color:var(--muted);}
+.badge-high{background:rgba(255,62,127,.14); color:var(--pink);}
+.row-del{background:none;border:none;color:var(--muted-2);font-size:15px;}
+.row-del:hover{color:var(--danger);}
+.empty-note{color:var(--muted-2); font-style:italic;}
+.seller-tag{display:inline-flex; align-items:center; gap:6px; font-weight:700;}
+.seller-tag .sq{width:8px;height:8px;border-radius:50%;}
+.chart-wrap{position:relative; height:280px;}
+.filter-row{display:flex; gap:8px; flex-wrap:wrap;}
+.chip-filter{
+  background:var(--surface-2); border:1px solid var(--border); color:var(--muted);
+  padding:7px 13px; border-radius:99px; font-size:12.5px; font-weight:600;
+}
+.chip-filter.active{color:#fff; border-color:transparent;}
+.hint{font-size:12px; color:var(--muted-2); margin-top:10px; line-height:1.6;}
+
+/* mobile */
+.hamburger{display:none;}
+@media(max-width:920px){
+  .shell{flex-direction:column;}
+  .sidebar{
+    width:100%; height:auto; position:relative; flex-direction:row; align-items:center;
+    padding:14px 16px; gap:10px; overflow-x:auto;
+  }
+  .brand{padding:0; margin-right:auto;}
+  .nav-group-label{display:none;}
+  #sidebar-scroll{display:flex; gap:6px;}
+  .nav-item{white-space:nowrap;}
+  .sidebar-foot{display:none;}
+  .main{padding:22px 16px 50px;}
+  #mobile-user-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:10px 12px; margin-bottom:18px;
+  }
+}
+@media(min-width:921px){#mobile-user-bar{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-eyebrow"><span class="dot"></span> Marketplace Department</div>
+    <h1 class="login-title">Marketplace Creative Ops Hub</h1>
+    <p class="login-sub" id="login-sub-text">Select your name to access the dashboard. Content monitoring, live selling sales, and video sales performance &mdash; all together in one place.</p>
+    <div class="member-grid" id="member-grid"></div>
+
+    <div id="password-step" style="display:none;">
+      <button type="button" id="pw-back-btn" style="background:none;border:none;color:var(--muted);font-size:12.5px;font-weight:600;padding:0 0 16px;display:flex;align-items:center;gap:5px;">&larr; Back to members</button>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Password</label>
+        <input type="password" id="pw-input" placeholder="Enter your password" autocomplete="current-password">
+      </div>
+      <div id="pw-error" style="display:none;color:var(--danger);font-size:12.5px;font-weight:600;margin-bottom:14px;">Incorrect password. Please try again.</div>
+      <button type="button" class="btn btn-teal" id="pw-submit-btn" style="width:100%;">Log in</button>
+    </div>
+
+    <div class="login-foot" id="login-foot-text">Select your name and enter your password to log in. Your data is saved and visible to the whole team.</div>
+
+    <div id="guest-login-wrap" style="margin-top:14px; text-align:center;">
+      <button type="button" class="btn btn-ghost" id="guest-btn" style="width:100%;">Continue as Guest (view only)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SCREEN ============ -->
+<div id="app-screen">
+  <div class="shell">
+    <div class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">MC</div>
+        <div class="brand-text">Marketplace Creative<span>Ops Hub</span></div>
+      </div>
+      <div id="sidebar-scroll">
+        <div class="nav-group-label">Modules</div>
+        <div id="nav-items"></div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <div class="member-avatar" id="side-avatar"></div>
+          <div>
+            <div class="user-chip-name" id="side-name"></div>
+            <div class="user-chip-role" id="side-role"></div>
+          </div>
+        </div>
+        <button class="logout-btn" id="logout-btn">Log out</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div id="mobile-user-bar">
+        <div class="user-chip">
+          <div class="member-avatar" id="side-avatar-m"></div>
+          <div>
+            <div class="user-chip-name" id="side-name-m"></div>
+            <div class="user-chip-role" id="side-role-m"></div>
+          </div>
+        </div>
+        <button class="logout-btn" style="width:auto;margin-top:0;" id="logout-btn-m">Logout</button>
+      </div>
+
+      <!-- CONTENT MONITORING -->
+      <div class="tab-panel" id="panel-content">
+        <div class="page-header">
+          <div><h1>Content Monitoring</h1><p>TikTok content deliverables &mdash; Aries</p></div>
+          <div class="header-date" id="date-content"></div>
+        </div>
+        <div class="stat-row" id="content-stats"></div>
+        <div class="panel" id="content-form-panel">
+          <div class="panel-head"><div><h3>Log new content</h3><div class="sub">Add a new TikTok content deliverable</div></div></div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field"><label>Date</label><input type="date" id="c-date"></div>
+              <div class="field"><label>Topic / File</label><input type="text" id="c-file" placeholder="e.g. July 24, 2026 - TikTok"></div>
+              <div class="field"><label>Status</label>
+                <select id="c-status"><option>Completed</option><option>In Progress</option><option>Pending</option></select>
+              </div>
+              <div class="field"><label>Deadline</label><input type="date" id="c-deadline"></div>
+              <div class="field"><button class="btn btn-teal" style="width:100%" id="c-add-btn">+ Add</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Content tracker</h3><div class="sub">Most recent first</div></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Project</th><th>Topic / File</th><th>Video</th><th>Priority</th><th>Status</th><th>Deadline</th><th></th></tr></thead>
+            <tbody id="content-tbody"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- LIVE SELLING -->
+      <div class="tab-panel" id="panel-live">
+        <div class="page-header">
+          <div><h1>Live Selling Sales Monitoring</h1><p>Daily sales input from live sellers</p></div>
+          <div class="header-date" id="date-live"></div>
+        </div>
+        <div class="stat-row" id="live-stats"></div>
+        <div class="panel" id="live-form-panel">
+          <div class="panel-head"><div><h3>Log today's sales</h3><div class="sub">Fill up after each live session</div></div></div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field" id="l-seller-field"><label>Live Seller</label><select id="l-seller"></select></div>
+              <div class="field"><label>Date</label><input type="date" id="l-date"></div>
+              <div class="field"><label>Start time</label><input type="time" id="l-start"></div>
+              <div class="field"><label>End time</label><input type="time" id="l-end"></div>
+              <div class="field"><label>Sales (₱)</label><input type="number" step="0.01" id="l-rev" placeholder="0.00"></div>
+              <div class="field-check"><input type="checkbox" id="l-dayoff"><label for="l-dayoff" style="margin:0;text-transform:none;font-weight:500;color:var(--text);font-size:13px;">Day-off</label></div>
+              <div class="field"><button class="btn btn-pink" style="width:100%" id="l-add-btn">+ Save</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Sales log</h3><div class="sub">Each live session, most recent first</div></div>
+            <div class="filter-row" style="align-items:center;">
+              <select id="live-month-filter" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:7px 11px; border-radius:99px; font-size:12.5px; font-weight:600;"></select>
+              <select id="live-day-filter" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:7px 11px; border-radius:99px; font-size:12.5px; font-weight:600;"></select>
+              <div class="filter-row" id="live-filter"></div>
+            </div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Seller</th><th>Start</th><th>End</th><th>Live time</th><th>Sales</th><th></th></tr></thead>
+            <tbody id="live-tbody"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- VIDEO SALES -->
+      <div class="tab-panel" id="panel-video">
+        <div class="page-header">
+          <div><h1>Video Sales Performance</h1><p>TikTok video GMV &mdash; Aries, July 2026</p></div>
+          <div class="header-date" id="date-video"></div>
+        </div>
+        <div class="stat-row" id="video-stats"></div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>GMV trend, July 1&ndash;31</h3><div class="sub">Video-attributed GMV per day</div></div></div>
+          <div class="panel-body"><div class="chart-wrap"><canvas id="video-chart"></canvas></div></div>
+        </div>
+        <div class="panel" id="video-form-panel">
+          <div class="panel-head"><div><h3>Update a day</h3><div class="sub">Add or replace a day's data</div></div></div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field"><label>Date (July)</label><input type="date" id="v-date" min="2026-07-01" max="2026-07-31" value="2026-07-24"></div>
+              <div class="field"><label>Video-attributed GMV (₱)</label><input type="number" step="0.01" id="v-gmv"></div>
+              <div class="field"><label>Video GMV (₱)</label><input type="number" step="0.01" id="v-vgmv"></div>
+              <div class="field"><label>Indirect GMV (₱)</label><input type="number" step="0.01" id="v-igmv"></div>
+              <div class="field"><label>Video views (VV)</label><input type="number" id="v-vv"></div>
+              <div class="field"><label>SKU orders</label><input type="number" id="v-orders"></div>
+              <div class="field"><button class="btn btn-amber" style="width:100%" id="v-add-btn">+ Save day</button></div>
+            </div>
+            <div class="hint">Data is already set through July 23 from the uploaded file. Just continue here for July 24&ndash;31 as new data comes in.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Daily breakdown</h3><div class="sub">July 1&ndash;31, 2026</div></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Attr. GMV</th><th>Video GMV</th><th>Indirect GMV</th><th>VV</th><th>Orders</th><th></th></tr></thead>
+            <tbody id="video-tbody"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA SEEDS ===================== */
+const SEED_CONTENT = [{"date":"2026-07-24","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"Easebrew - Topbliss","deadline":"2026-07-24"},{"date":"2026-07-22","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"July 22, 2026 - Tiktok Content","deadline":"2026-07-22","driveLink":"https://drive.google.com/drive/folders/1M76paEttK1fgXYIWbqA8sgMb_k4zgNGJ"},{"date":"2026-07-21","title":"Tiktok Content","deliverable":3,"priority":"High","status":"Completed","file":"July 21, 2026 - Tiktok Content","deadline":"2026-07-21","driveLink":"https://drive.google.com/drive/folders/1Smaeyq1z3vjRdJJm34mpHDh9-pGEqDTO"},{"date":"2026-07-20","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"July 20, 2026 - Tiktok Content","deadline":"2026-07-19","driveLink":"https://drive.google.com/drive/folders/1PwHMeltrHFcCEKkikMQIKs3OXiDoqtfN"},{"date":"2026-07-19","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"July 19, 2026 - Tiktok Content","deadline":"2026-07-19","driveLink":"https://drive.google.com/drive/folders/1nFpyke4YnZLiMtPveyEiOmY6yocfqQql"},{"date":"2026-07-18","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"EaseBrew Coffee","deadline":"2026-07-18","driveLink":"https://drive.google.com/drive/folders/10B9tMCZZqccPR1dT-oSmu6swV_fZrTbR"},{"date":"2026-07-17","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"July 17, 2026","deadline":"2026-07-17","driveLink":"https://drive.google.com/drive/folders/1UEf24lXiCYiP3WAZd7CFGPtNBkvOrVwz"},{"date":"2026-07-15","title":"Tiktok Content EaseBrew Herbal Coffee","deliverable":3,"priority":"High","status":"Completed","file":"July 14, 2026 - Tiktok","deadline":"2026-07-15","driveLink":"https://drive.google.com/drive/folders/1jpmo0RjRzJhpM8Ab02eDnBLIOnDeoBWP"},{"date":"2026-07-16","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"July 16, 2026 - Tiktok","deadline":"2026-07-16","driveLink":"https://drive.google.com/drive/folders/18WK_QoeC0HwMwlD_xR-77vYXY5iY8PXj"},{"date":"2026-07-14","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"July 14, 2026 - Tiktok","deadline":"2026-07-14","driveLink":"https://drive.google.com/drive/folders/16er3VgSj6s2svSzf1Q5M_uN9bd2Wpsaq"},{"date":"2026-07-13","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"JULY 13, 2026 - TIKTOK","deadline":"2026-07-13","driveLink":"https://drive.google.com/drive/folders/16Lf0FBZs_1tryOtCwP1WAewp2dfGc-oH"},{"date":"2026-07-11","title":"Tiktok Content Aries","deliverable":3,"priority":"High","status":"Completed","file":"JULY 11, 2026 - TIKTOK","deadline":"2026-07-11","driveLink":"https://drive.google.com/drive/folders/1QDsy1M6wjT2sB6s2kpmQ48HKtWuaNRYY"}];
+const SEED_VIDEO = [{"date":"2026-07-01","gmv":13217.07,"video_gmv":12162.19,"indirect_gmv":1054.88,"vv":10892,"gpm":1213.47,"orders":19,"video_orders":17,"indirect_orders":2,"viewers":6389,"impressions":12383,"clicks":279,"ctr":0.0225,"ctor":0.0681},{"date":"2026-07-02","gmv":9638.15,"video_gmv":8314.0,"indirect_gmv":1324.15,"vv":9692,"gpm":994.44,"orders":12,"video_orders":10,"indirect_orders":2,"viewers":6423,"impressions":12273,"clicks":220,"ctr":0.0179,"ctor":0.0545},{"date":"2026-07-03","gmv":8639.41,"video_gmv":5310.18,"indirect_gmv":3329.23,"vv":7160,"gpm":1206.62,"orders":10,"video_orders":6,"indirect_orders":4,"viewers":3804,"impressions":8905,"clicks":203,"ctr":0.0228,"ctor":0.0493},{"date":"2026-07-04","gmv":10019.17,"video_gmv":7832.22,"indirect_gmv":2186.95,"vv":6487,"gpm":1544.5,"orders":13,"video_orders":11,"indirect_orders":2,"viewers":3206,"impressions":8518,"clicks":287,"ctr":0.0337,"ctor":0.0453},{"date":"2026-07-05","gmv":5639.61,"video_gmv":5639.61,"indirect_gmv":0.0,"vv":6283,"gpm":897.6,"orders":8,"video_orders":8,"indirect_orders":0,"viewers":3208,"impressions":8518,"clicks":297,"ctr":0.0349,"ctor":0.0269},{"date":"2026-07-06","gmv":22606.46,"video_gmv":18557.14,"indirect_gmv":4049.32,"vv":6475,"gpm":3491.35,"orders":24,"video_orders":20,"indirect_orders":4,"viewers":3173,"impressions":8117,"clicks":280,"ctr":0.0345,"ctor":0.0857},{"date":"2026-07-07","gmv":12488.38,"video_gmv":10916.31,"indirect_gmv":1572.07,"vv":5331,"gpm":2342.6,"orders":15,"video_orders":13,"indirect_orders":2,"viewers":2512,"impressions":7606,"clicks":227,"ctr":0.0298,"ctor":0.0661},{"date":"2026-07-08","gmv":10387.74,"video_gmv":5641.04,"indirect_gmv":4746.7,"vv":6250,"gpm":1662.04,"orders":12,"video_orders":8,"indirect_orders":4,"viewers":3864,"impressions":7774,"clicks":183,"ctr":0.0235,"ctor":0.0656},{"date":"2026-07-09","gmv":9502.53,"video_gmv":8586.67,"indirect_gmv":915.86,"vv":7636,"gpm":1244.44,"orders":12,"video_orders":11,"indirect_orders":1,"viewers":4939,"impressions":10098,"clicks":246,"ctr":0.0244,"ctor":0.0488},{"date":"2026-07-10","gmv":8647.95,"video_gmv":5593.76,"indirect_gmv":3054.19,"vv":3573,"gpm":2420.36,"orders":10,"video_orders":7,"indirect_orders":3,"viewers":1867,"impressions":5198,"clicks":190,"ctr":0.0366,"ctor":0.0526},{"date":"2026-07-11","gmv":6296.09,"video_gmv":4373.89,"indirect_gmv":1922.2,"vv":6316,"gpm":996.85,"orders":7,"video_orders":5,"indirect_orders":2,"viewers":2779,"impressions":6478,"clicks":208,"ctr":0.0321,"ctor":0.0337},{"date":"2026-07-12","gmv":10321.54,"video_gmv":4683.54,"indirect_gmv":5638.0,"vv":5834,"gpm":1769.2,"orders":12,"video_orders":7,"indirect_orders":5,"viewers":2555,"impressions":6112,"clicks":198,"ctr":0.0324,"ctor":0.0606},{"date":"2026-07-13","gmv":7087.28,"video_gmv":6413.28,"indirect_gmv":674.0,"vv":8005,"gpm":885.36,"orders":10,"video_orders":9,"indirect_orders":1,"viewers":2907,"impressions":7034,"clicks":209,"ctr":0.0297,"ctor":0.0478},{"date":"2026-07-14","gmv":6830.82,"video_gmv":5403.3,"indirect_gmv":1427.52,"vv":6475,"gpm":1054.95,"orders":10,"video_orders":8,"indirect_orders":2,"viewers":2249,"impressions":5360,"clicks":195,"ctr":0.0364,"ctor":0.0513},{"date":"2026-07-15","gmv":5842.68,"video_gmv":3153.59,"indirect_gmv":2689.09,"vv":4496,"gpm":1299.53,"orders":8,"video_orders":5,"indirect_orders":3,"viewers":1750,"impressions":4426,"clicks":152,"ctr":0.0343,"ctor":0.0526},{"date":"2026-07-16","gmv":3146.87,"video_gmv":2072.78,"indirect_gmv":1074.09,"vv":6309,"gpm":498.79,"orders":6,"video_orders":4,"indirect_orders":2,"viewers":2207,"impressions":5393,"clicks":198,"ctr":0.0367,"ctor":0.0303},{"date":"2026-07-17","gmv":6255.59,"video_gmv":4057.39,"indirect_gmv":2198.2,"vv":5938,"gpm":1053.48,"orders":8,"video_orders":6,"indirect_orders":2,"viewers":2810,"impressions":7651,"clicks":244,"ctr":0.0319,"ctor":0.0328},{"date":"2026-07-18","gmv":6155.84,"video_gmv":6155.84,"indirect_gmv":0.0,"vv":12656,"gpm":486.4,"orders":10,"video_orders":10,"indirect_orders":0,"viewers":4920,"impressions":9534,"clicks":198,"ctr":0.0208,"ctor":0.0505},{"date":"2026-07-19","gmv":7544.49,"video_gmv":6875.49,"indirect_gmv":669.0,"vv":5806,"gpm":1299.43,"orders":10,"video_orders":9,"indirect_orders":1,"viewers":2481,"impressions":5677,"clicks":239,"ctr":0.0421,"ctor":0.0418},{"date":"2026-07-20","gmv":9209.3,"video_gmv":7767.2,"indirect_gmv":1442.1,"vv":4231,"gpm":2176.62,"orders":10,"video_orders":8,"indirect_orders":2,"viewers":1973,"impressions":5201,"clicks":214,"ctr":0.0411,"ctor":0.0467},{"date":"2026-07-21","gmv":12088.81,"video_gmv":10121.66,"indirect_gmv":1967.15,"vv":5812,"gpm":2079.97,"orders":16,"video_orders":13,"indirect_orders":3,"viewers":2905,"impressions":7750,"clicks":262,"ctr":0.0338,"ctor":0.0611},{"date":"2026-07-22","gmv":5345.97,"video_gmv":3068.25,"indirect_gmv":2277.72,"vv":4393,"gpm":1216.93,"orders":6,"video_orders":4,"indirect_orders":2,"viewers":1969,"impressions":5046,"clicks":174,"ctr":0.0345,"ctor":0.0345},{"date":"2026-07-23","gmv":9936.17,"video_gmv":3970.17,"indirect_gmv":5966.0,"vv":4470,"gpm":2222.86,"orders":9,"video_orders":5,"indirect_orders":4,"viewers":1680,"impressions":4795,"clicks":193,"ctr":0.0403,"ctor":0.0466}];
+const SEED_LIVE = [{"date":"May 1, 2026","seller":"Kate","dayoff":false,"revenue":6054.16,"start":"9:31:00 AM","end":"11:04:00 AM","livetime":"2h3min"},{"date":"May 1, 2026","seller":"Kate","dayoff":false,"revenue":539.92,"start":"1:14:00 PM","end":"3:00:00 PM","livetime":"1h42min"},{"date":"May 2, 2026","seller":"Kate","dayoff":false,"revenue":2336.68,"start":"10:00:00 AM","end":"12:00:00 PM","livetime":"2h0min"},{"date":"May 2, 2026","seller":"Kate","dayoff":false,"revenue":1315.53,"start":"2:30:00 PM","end":"4:00:00 PM","livetime":"1h30min"},{"date":"May 3, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 4, 2026","seller":"Kate","dayoff":false,"revenue":6805.56,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 4, 2026","seller":"Lyn","dayoff":false,"revenue":4327.0,"start":"4:00:00 PM","end":"5:00:00 PM","livetime":"1h0min"},{"date":"May 4, 2026","seller":"Kate","dayoff":false,"revenue":2016.37,"start":"5:00:00 PM","end":"6:27:00 PM","livetime":"1H27 min"},{"date":"May 5, 2026","seller":"Kate","dayoff":false,"revenue":10300.0,"start":"1:10:00 PM","end":"3:01:00 PM","livetime":"1h51min"},{"date":"May 5, 2026","seller":"Kate","dayoff":false,"revenue":3387.0,"start":"5:08:00 PM","end":"6:50:00 PM","livetime":"1h42min"},{"date":"May 6, 2026","seller":"Kate","dayoff":false,"revenue":1740.73,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"May 6, 2026","seller":"Kate","dayoff":false,"revenue":1584.0,"start":"6:00:00 PM","end":"7:00:00 PM","livetime":"1h0min"},{"date":"May 7, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 8, 2026","seller":"Kate","dayoff":false,"revenue":3368.0,"start":"11:30:00 AM","end":"1:01:00 PM","livetime":"1h31min"},{"date":"May 9, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 9, 2026","seller":"Kate","dayoff":false,"revenue":7658.0,"start":"11:00:00 AM","end":"1:01:00 PM","livetime":"2h1min"},{"date":"May 9, 2026","seller":"Kate","dayoff":false,"revenue":3189.0,"start":"4:00:00 PM","end":"6:04:00 PM","livetime":"2h4min"},{"date":"May 10, 2026","seller":"Kate","dayoff":false,"revenue":5062.0,"start":"10:36:00 AM","end":"12:36:00 PM","livetime":"2h0min"},{"date":"May 10, 2026","seller":"Kate","dayoff":false,"revenue":2502.0,"start":"2:36:00 PM","end":"4:40:00 PM","livetime":"2h04min"},{"date":"May 11, 2026","seller":"Kate","dayoff":false,"revenue":4444.73,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 11, 2026","seller":"Kate","dayoff":false,"revenue":4118.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h0min"},{"date":"May 12, 2026","seller":"Kate","dayoff":false,"revenue":3065.0,"start":"1:05:00 PM","end":"3:05:00 PM","livetime":"2h0min"},{"date":"May 12, 2026","seller":"Kate","dayoff":false,"revenue":3731.0,"start":"5:05:00 PM","end":"7:05:00 PM","livetime":"2h0min"},{"date":"May 13, 2026","seller":"Kate","dayoff":false,"revenue":6772.75,"start":"1:00:00 PM","end":"3:00:00 PM","livetime":"2h0min"},{"date":"May 13, 2026","seller":"Kate","dayoff":false,"revenue":2553.11,"start":"5:30:00 PM","end":"7:00:00 PM","livetime":"1h30min"},{"date":"May 14, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 15, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 15, 2026","seller":"Kate","dayoff":false,"revenue":9049.23,"start":"11:00:00 PM","end":"1:00:00 PM","livetime":""},{"date":"May 15, 2026","seller":"Kate","dayoff":false,"revenue":2710.52,"start":"5:02:00 PM","end":"7:02:00 PM","livetime":""},{"date":"May 16, 2026","seller":"Kate","dayoff":false,"revenue":4938.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":""},{"date":"May 16, 2026","seller":"Kate","dayoff":false,"revenue":9383.0,"start":"4:30:00 PM","end":"6:30:00 PM","livetime":""},{"date":"May 17, 2026","seller":"Kate","dayoff":false,"revenue":4266.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":""},{"date":"May 17, 2026","seller":"Kate","dayoff":false,"revenue":11394.0,"start":"4:30:00 PM","end":"6:30:00 PM","livetime":""},{"date":"May 18, 2026","seller":"Kate","dayoff":false,"revenue":2873.0,"start":"1:25:00 AM","end":"3:25:00 PM","livetime":""},{"date":"May 19, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 19, 2026","seller":"Kate","dayoff":false,"revenue":7032.5,"start":"11:41:00 AM","end":"1:42:00 PM","livetime":""},{"date":"May 19, 2026","seller":"Kate","dayoff":false,"revenue":2381.69,"start":"4:00:00 PM","end":"6:32:00 PM","livetime":""},{"date":"May 20, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 21, 2026","seller":"Kate","dayoff":false,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 22, 2026","seller":"Lyn","dayoff":false,"revenue":7344.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 22, 2026","seller":"Lyn","dayoff":false,"revenue":1638.0,"start":"3:41:00 PM","end":"5:42:00 PM","livetime":"2h1min"},{"date":"May 23, 2026","seller":"Kate","dayoff":false,"revenue":5286.0,"start":"10:55:00 AM","end":"12:55:00 PM","livetime":"2h0min"},{"date":"May 23, 2026","seller":"Lyn","dayoff":false,"revenue":4681.0,"start":"12:55:00 PM","end":"2:58:00 PM","livetime":"2h3min"},{"date":"May 23, 2026","seller":"Kate","dayoff":false,"revenue":3447.0,"start":"2:55:00 PM","end":"4:55:00 PM","livetime":"2h0min"},{"date":"May 23, 2026","seller":"Lyn","dayoff":false,"revenue":1762.0,"start":"4:55:00 PM","end":"6:55:00 PM","livetime":"2h0min"},{"date":"May 24, 2026","seller":"Lyn","dayoff":false,"revenue":3301.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 24, 2026","seller":"Kate","dayoff":false,"revenue":2827.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"May 24, 2026","seller":"Lyn","dayoff":false,"revenue":840.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h0min"},{"date":"May 24, 2026","seller":"Kate","dayoff":false,"revenue":2764.0,"start":"4:30:00 PM","end":"6:40:00 PM","livetime":"2h10min"},{"date":"May 25, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 25, 2026","seller":"Lyn","dayoff":false,"revenue":4720.0,"start":"10:37:00 AM","end":"12:37:00 PM","livetime":"2h0min"},{"date":"May 25, 2026","seller":"Lyn","dayoff":false,"revenue":3422.0,"start":"3:26:00 PM","end":"4:38:00 PM","livetime":"1h32min"},{"date":"May 26, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"May 26, 2026","seller":"Kate","dayoff":false,"revenue":2721.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 26, 2026","seller":"Kate","dayoff":false,"revenue":1849.0,"start":"4:35:00 PM","end":"6:35:00 PM","livetime":"2h0min"},{"date":"May 27, 2026","seller":"Lyn","dayoff":false,"revenue":9339.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 27, 2026","seller":"Kate","dayoff":false,"revenue":6837.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"May 27, 2026","seller":"Lyn","dayoff":false,"revenue":1966.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h0min"},{"date":"May 27, 2026","seller":"Kate","dayoff":false,"revenue":4430.0,"start":"4:30:00 PM","end":"6:30:00 PM","livetime":"2h0min"},{"date":"May 28, 2026","seller":"Kate","dayoff":false,"revenue":4807.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 28, 2026","seller":"Lyn","dayoff":false,"revenue":7458.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"May 28, 2026","seller":"Kate","dayoff":false,"revenue":5106.0,"start":"5:10:00 PM","end":"6:30:00 PM","livetime":"1h20min"},{"date":"May 28, 2026","seller":"Lyn","dayoff":false,"revenue":1147.0,"start":"6:30:00 PM","end":"7:02:00 PM","livetime":"32mins"},{"date":"May 29, 2026","seller":"Lyn","dayoff":false,"revenue":4280.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 29, 2026","seller":"Kate","dayoff":false,"revenue":0.0,"start":"12:30:00 PM","end":"2:00:00 PM","livetime":"1h30mins"},{"date":"May 29, 2026","seller":"Kate","dayoff":false,"revenue":0.0,"start":"2:10:00 PM","end":"2:42:00 PM","livetime":"32mins"},{"date":"May 29, 2026","seller":"Lyn","dayoff":false,"revenue":2491.0,"start":"2:42:00 PM","end":"4:42:00 PM","livetime":"2h0min"},{"date":"May 29, 2026","seller":"Kate","dayoff":false,"revenue":3110.0,"start":"4:42:00 PM","end":"6:20:00 PM","livetime":"1h42mins"},{"date":"May 30, 2026","seller":"Lyn","dayoff":false,"revenue":4397.0,"start":"8:40:00 AM","end":"10:40:00 AM","livetime":"2h0min"},{"date":"May 30, 2026","seller":"Kate","dayoff":false,"revenue":2644.0,"start":"10:40:00 AM","end":"12:40:00 PM","livetime":"2h0min"},{"date":"May 30, 2026","seller":"Lyn","dayoff":false,"revenue":1567.0,"start":"12:40:00 PM","end":"2:40:00 PM","livetime":"2h0min"},{"date":"May 30, 2026","seller":"Kate","dayoff":false,"revenue":1804.0,"start":"2:40:00 PM","end":"4:32:00 PM","livetime":"1h52mins"},{"date":"May 31, 2026","seller":"Lyn","dayoff":false,"revenue":1654.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"May 31, 2026","seller":"Kate","dayoff":false,"revenue":5460.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"May 31, 2026","seller":"Lyn","dayoff":false,"revenue":2177.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h0min"},{"date":"May 31, 2026","seller":"Kate","dayoff":false,"revenue":7004.0,"start":"4:30:00 PM","end":"6:30:00 PM","livetime":"2h0min"},{"date":"June 1, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 1, 2026","seller":"Lyn","dayoff":false,"revenue":1810.0,"start":"11:50:00 AM","end":"12:50:00 AM","livetime":"1h0min"},{"date":"June 1, 2026","seller":"Lyn","dayoff":false,"revenue":6010.0,"start":"4:50:00 PM","end":"7:00:00 PM","livetime":"2h10min"},{"date":"June 2, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 2, 2026","seller":"Kate","dayoff":false,"revenue":2782.0,"start":"11:01:00 AM","end":"1:01:00 PM","livetime":"2h02min"},{"date":"June 2, 2026","seller":"Kate","dayoff":false,"revenue":4896.0,"start":"4:53:00 PM","end":"6:54:00 PM","livetime":"2h01min"},{"date":"June 3, 2026","seller":"Lyn","dayoff":false,"revenue":1345.0,"start":"10:50:00 AM","end":"12:50:00 PM","livetime":"2h0min"},{"date":"June 3, 2026","seller":"Kate","dayoff":false,"revenue":5945.0,"start":"12:50:00 PM","end":"2:50:00 PM","livetime":"2h0min"},{"date":"June 3, 2026","seller":"Lyn","dayoff":false,"revenue":3263.0,"start":"2:50:00 PM","end":"3:40:00 PM","livetime":"0H50min"},{"date":"June 3, 2026","seller":"Kate","dayoff":false,"revenue":1549.0,"start":"6:20:00 PM","end":"7:00:00 PM","livetime":"0H40min"},{"date":"June 4, 2026","seller":"Lyn","dayoff":false,"revenue":4621.0,"start":"10:43:00 AM","end":"12:43:00 PM","livetime":"2h0min"},{"date":"June 4, 2026","seller":"Kate","dayoff":false,"revenue":7453.0,"start":"12:43:00 PM","end":"2:43:00 PM","livetime":"2h0min"},{"date":"June 4, 2026","seller":"Lyn","dayoff":false,"revenue":2739.0,"start":"2:43:00 PM","end":"4:43:00 PM","livetime":"2h0min"},{"date":"June 4, 2026","seller":"Kate","dayoff":false,"revenue":6466.0,"start":"4:46:00 PM","end":"6:46:00 PM","livetime":"2h0min"},{"date":"June 5, 2026","seller":"Lyn","dayoff":false,"revenue":4029.0,"start":"4:25:00 PM","end":"6:25:00 PM","livetime":"2h0min"},{"date":"June 5, 2026","seller":"Kate","dayoff":false,"revenue":7010.0,"start":"6:25:00 PM","end":"8:25:00 PM","livetime":"2h0min"},{"date":"June 5, 2026","seller":"Lyn","dayoff":false,"revenue":3164.0,"start":"9:50:00 PM","end":"10:50:00 PM","livetime":"1h0min"},{"date":"June 5, 2026","seller":"Kate","dayoff":false,"revenue":5286.0,"start":"10:50:00 PM","end":"11:50:00 AM","livetime":"1h0min"},{"date":"June 5, 2026","seller":"Kate","dayoff":false,"revenue":628.0,"start":"11:50:00 AM","end":"1:00:00 AM","livetime":"1h15min"},{"date":"June 5, 2026","seller":"Lyn","dayoff":false,"revenue":627.0,"start":"11:50:00 AM","end":"1:00:00 AM","livetime":"1h15min"},{"date":"June 6, 2026","seller":"Kate","dayoff":false,"revenue":10626.0,"start":"11:40:00 PM","end":"1:40:00 PM","livetime":"2h0min"},{"date":"June 6, 2026","seller":"Lyn","dayoff":false,"revenue":3799.0,"start":"1:40:00 PM","end":"3:40:00 PM","livetime":"2h0min"},{"date":"June 6, 2026","seller":"Kate","dayoff":false,"revenue":3009.0,"start":"3:40:00 PM","end":"5:40:00 PM","livetime":"2h0min"},{"date":"June 6, 2026","seller":"Lyn","dayoff":false,"revenue":5404.0,"start":"5:40:00 PM","end":"7:40:00 PM","livetime":"2h0min"},{"date":"June 7, 2026","seller":"Kate","dayoff":false,"revenue":4411.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"June 7, 2026","seller":"Lyn","dayoff":false,"revenue":8521.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"June 7, 2026","seller":"Kate","dayoff":false,"revenue":1577.0,"start":"5:20:00 PM","end":"6:10:00 PM","livetime":"0h50min"},{"date":"June 7, 2026","seller":"Lyn","dayoff":false,"revenue":3683.0,"start":"6:10:00 PM","end":"7:05:00 PM","livetime":"0h50min"},{"date":"June 8, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 8, 2026","seller":"Lyn","dayoff":false,"revenue":9393.0,"start":"11:10:00 AM","end":"1:10:00 AM","livetime":"2h0min"},{"date":"June 9, 2026","seller":"Lyn","dayoff":false,"revenue":6018.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"June 9, 2026","seller":"Kate","dayoff":false,"revenue":635.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"June 9, 2026","seller":"Kate","dayoff":false,"revenue":4376.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h0min"},{"date":"June 9, 2026","seller":"Kate","dayoff":false,"revenue":3939.0,"start":"4:30:00 PM","end":"6:37:00 PM","livetime":"2h07min"},{"date":"June 10, 2026","seller":"Lyn","dayoff":false,"revenue":5886.0,"start":"10:40:00 AM","end":"12:40:00 PM","livetime":"2h0min"},{"date":"June 10, 2026","seller":"Lyn","dayoff":false,"revenue":3959.0,"start":"12:40:00 PM","end":"2:40:00 PM","livetime":"2h0min"},{"date":"June 10, 2026","seller":"Kate","dayoff":false,"revenue":994.0,"start":"2:40:00 PM","end":"3:40:00 PM","livetime":"1h10min"},{"date":"June 10, 2026","seller":"Kate","dayoff":false,"revenue":1510.0,"start":"5:45:00 PM","end":"7:00:00 PM","livetime":"1h15min"},{"date":"June 11, 2026","seller":"Lyn","dayoff":false,"revenue":9951.0,"start":"10:35:00 PM","end":"12:35:00 PM","livetime":"2h0min"},{"date":"June 11, 2026","seller":"Kate","dayoff":false,"revenue":1919.0,"start":"12:35:00 PM","end":"2:35:00 PM","livetime":"2h0min"},{"date":"June 11, 2026","seller":"Lyn","dayoff":false,"revenue":4299.0,"start":"2:35:00 PM","end":"4:35:00 PM","livetime":"2h0min"},{"date":"June 11, 2026","seller":"Kate","dayoff":false,"revenue":6911.0,"start":"6:39:00 PM","end":"7:00:00 PM","livetime":"2h4min"},{"date":"June 12, 2026","seller":"Lyn","dayoff":false,"revenue":7867.0,"start":"","end":"","livetime":""},{"date":"June 12, 2026","seller":"Kate","dayoff":false,"revenue":3826.0,"start":"1:25:00 PM","end":"3:25:00 PM","livetime":"2h0min"},{"date":"June 12, 2026","seller":"Lyn","dayoff":false,"revenue":3278.0,"start":"3:25:00 PM","end":"5:12:00 PM","livetime":"1h47min"},{"date":"June 12, 2026","seller":"Kate","dayoff":false,"revenue":3577.0,"start":"5:12:00 PM","end":"7:03:00 PM","livetime":"1h49min"},{"date":"June 13, 2026","seller":"Lyn","dayoff":false,"revenue":9110.0,"start":"10:40:00 AM","end":"12:40:00 PM","livetime":"2h0min"},{"date":"June 13, 2026","seller":"Kate","dayoff":false,"revenue":5197.0,"start":"12:50:00 PM","end":"2:50:00 PM","livetime":"2h0min"},{"date":"June 13, 2026","seller":"Lyn","dayoff":false,"revenue":4449.0,"start":"2:50:00 PM","end":"4:50:00 PM","livetime":"2h0min"},{"date":"June 13, 2026","seller":"Kate","dayoff":false,"revenue":3006.0,"start":"4:50:00 PM","end":"6:53:00 PM","livetime":"2h03min"},{"date":"June 14, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 14, 2026","seller":"Kate","dayoff":false,"revenue":5689.0,"start":"10:00:00 AM","end":"12:04:00 PM","livetime":"2h04min"},{"date":"June 14, 2026","seller":"Kate","dayoff":false,"revenue":6449.0,"start":"2:10:00 PM","end":"4:13:00 PM","livetime":"2h03min"},{"date":"June 15, 2026","seller":"Kate","dayoff":false,"revenue":6581.0,"start":"10:35:00 AM","end":"12:40:00 PM","livetime":"2h05min"},{"date":"June 15, 2026","seller":"Lyn","dayoff":false,"revenue":3625.0,"start":"12:40:00 PM","end":"2:40:00 PM","livetime":"2h0min"},{"date":"June 15, 2026","seller":"Kate","dayoff":false,"revenue":4097.0,"start":"2:40:00 PM","end":"4:40:00 PM","livetime":"2h0min"},{"date":"June 15, 2026","seller":"Lyn","dayoff":false,"revenue":4852.0,"start":"4:40:00 PM","end":"6:40:00 PM","livetime":"2h0min"},{"date":"June 16, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 16, 2026","seller":"Kate","dayoff":false,"revenue":7669.0,"start":"11:05:00 AM","end":"1:05:00 PM","livetime":"2h0min"},{"date":"June 16, 2026","seller":"Kate","dayoff":false,"revenue":1339.0,"start":"4:10:00 PM","end":"5:02:00 PM","livetime":"52min"},{"date":"June 16, 2026","seller":"Kate","dayoff":false,"revenue":2404.0,"start":"5:11:00 PM","end":"6:55:00 PM","livetime":"1h45min"},{"date":"June 17, 2026","seller":"Kate","dayoff":false,"revenue":3542.0,"start":"10:54:00 AM","end":"12:54:00 PM","livetime":"2h0min"},{"date":"June 17, 2026","seller":"Lyn","dayoff":false,"revenue":2227.0,"start":"12:54:00 PM","end":"2:54:00 PM","livetime":"2h0min"},{"date":"June 17, 2026","seller":"Kate","dayoff":false,"revenue":3628.0,"start":"2:54:00 PM","end":"3:45:00 PM","livetime":"1h10min"},{"date":"June 17, 2026","seller":"Lyn","dayoff":false,"revenue":4515.0,"start":"5:20:00 PM","end":"6:30:00 PM","livetime":"1h10min"},{"date":"June 18, 2026","seller":"Kate","dayoff":false,"revenue":5518.0,"start":"10:35:00 AM","end":"12:35:00 PM","livetime":"2h0min"},{"date":"June 18, 2026","seller":"Lyn","dayoff":false,"revenue":7046.0,"start":"2:35:00 PM","end":"4:35:00 PM","livetime":"2h0min"},{"date":"June 18, 2026","seller":"Kate","dayoff":false,"revenue":5219.0,"start":"4:35:00 PM","end":"7:35:00 PM","livetime":"2h0min"},{"date":"June 19, 2026","seller":"Lyn","dayoff":false,"revenue":6724.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h0min"},{"date":"June 19, 2026","seller":"Kate","dayoff":false,"revenue":4156.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h0min"},{"date":"June 19, 2026","seller":"Lyn","dayoff":false,"revenue":2788.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h0min"},{"date":"June 19, 2026","seller":"Kate","dayoff":false,"revenue":1790.0,"start":"4:30:00 PM","end":"6:40:00 PM","livetime":"2h10min"},{"date":"June 20, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 20, 2026","seller":"Lyn","dayoff":false,"revenue":4578.0,"start":"10:15:00 AM","end":"12:15:00 PM","livetime":"2h0min"},{"date":"June 20, 2026","seller":"Lyn","dayoff":false,"revenue":2296.0,"start":"4:00:00 PM","end":"6:10:00 PM","livetime":"2h10min"},{"date":"June 21, 2026","seller":"Lyn","dayoff":false,"revenue":5988.0,"start":"10:50:00 AM","end":"12:50:00 PM","livetime":"2h0min"},{"date":"June 21, 2026","seller":"Kate","dayoff":false,"revenue":6625.0,"start":"12:50:00 PM","end":"2:50:00 PM","livetime":"2h0min"},{"date":"June 21, 2026","seller":"Kate","dayoff":false,"revenue":4098.0,"start":"2:50:00 PM","end":"4:50:00 PM","livetime":"2h0min"},{"date":"June 21, 2026","seller":"Kate","dayoff":false,"revenue":4357.0,"start":"4:50:00 PM","end":"6:53:00 PM","livetime":"2h03min"},{"date":"June 22, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 22, 2026","seller":"Lyn","dayoff":false,"revenue":4535.0,"start":"10:50:00 AM","end":"12:50:00 PM","livetime":"2h0min"},{"date":"June 22, 2026","seller":"Lyn","dayoff":false,"revenue":8939.0,"start":"4:30:00 PM","end":"6:40:00 PM","livetime":"2h10min"},{"date":"June 23, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"June 23, 2026","seller":"Kate","dayoff":false,"revenue":7558.0,"start":"11:00:00 AM","end":"1:02:00 PM","livetime":"2h02min"},{"date":"June 23, 2026","seller":"Kate","dayoff":false,"revenue":3263.0,"start":"4:45:00 PM","end":"6:47:00 PM","livetime":"2h02min"},{"date":"June 24, 2026","seller":"Kate","dayoff":false,"revenue":6461.0,"start":"7:37:00 AM","end":"9:37:00 AM","livetime":"2h0min"},{"date":"June 24, 2026","seller":"Lyn","dayoff":false,"revenue":4547.0,"start":"9:37:00 AM","end":"11:37:00 AM","livetime":"2h0min"},{"date":"June 24, 2026","seller":"Kate","dayoff":false,"revenue":5412.0,"start":"11:37:00 AM","end":"1:37:00 PM","livetime":"2h0min"},{"date":"June 24, 2026","seller":"Lyn","dayoff":false,"revenue":4702.0,"start":"1:37:00 PM","end":"2:37:00 PM","livetime":"2h0min"},{"date":"June 25, 2026","seller":"Lyn","dayoff":false,"revenue":9887.0,"start":"10:40:00 AM","end":"12:40:00 PM","livetime":"2h0min"},{"date":"June 25, 2026","seller":"Kate","dayoff":false,"revenue":8475.0,"start":"12:40:00 PM","end":"2:40:00 PM","livetime":"2h0min"},{"date":"June 25, 2026","seller":"Lyn","dayoff":false,"revenue":0.0,"start":"2:40:00 PM","end":"4:50:00 PM","livetime":"2h10min"},{"date":"June 25, 2026","seller":"Kate","dayoff":false,"revenue":4934.0,"start":"4:55:00 PM","end":"6:56:00 PM","livetime":"2h01min"},{"date":"June 26, 2026","seller":"Lyn","dayoff":false,"revenue":6846.0,"start":"10:40:00 AM","end":"12:40:00 PM","livetime":"2h0min"},{"date":"June 26, 2026","seller":"Kate","dayoff":false,"revenue":2575.0,"start":"12:40:00 PM","end":"2:40:00 PM","livetime":"2h0min"},{"date":"June 26, 2026","seller":"Lyn","dayoff":false,"revenue":5522.0,"start":"2:40:00 PM","end":"4:40:00 PM","livetime":"2h0min"},{"date":"June 26, 2026","seller":"Kate","dayoff":false,"revenue":5969.0,"start":"4:40:00 PM","end":"6:43:00 PM","livetime":"2h03min"},{"date":"June 27, 2026","seller":"Lyn","dayoff":false,"revenue":3301.0,"start":"10:36:00 AM","end":"12:36:00 PM","livetime":"2h0min"},{"date":"June 27, 2026","seller":"Kate","dayoff":false,"revenue":8031.0,"start":"12:36:00 PM","end":"2:36:00 PM","livetime":"2h0min"},{"date":"June 27, 2026","seller":"Lyn","dayoff":false,"revenue":5073.0,"start":"2:36:00 PM","end":"4:36:00 PM","livetime":"2h0min"},{"date":"June 27, 2026","seller":"Kate","dayoff":false,"revenue":3958.0,"start":"4:36:00 PM","end":"6:40:00 PM","livetime":"2h04min"},{"date":"June 28, 2026","seller":"Lyn","dayoff":false,"revenue":3935.0,"start":"11:00:00 AM","end":"1:00:00 PM","livetime":"2h0min"},{"date":"June 28, 2026","seller":"Kate","dayoff":false,"revenue":3494.0,"start":"1:00:00 PM","end":"3:00:00 PM","livetime":"2h0min"},{"date":"June 28, 2026","seller":"Lyn","dayoff":false,"revenue":3181.0,"start":"3:00:00 PM","end":"5:00:00 PM","livetime":"2h0min"},{"date":"June 28, 2026","seller":"Kate","dayoff":false,"revenue":2424.0,"start":"5:00:00 PM","end":"7:01:00 PM","livetime":"2h01min"},{"date":"June 29, 2026","seller":"Kate","dayoff":false,"revenue":319.0,"start":"11:25:00 AM","end":"1:25:00 PM","livetime":"2h0min"},{"date":"June 29, 2026","seller":"Lyn","dayoff":false,"revenue":3179.0,"start":"1:25:00 PM","end":"3:25:00 PM","livetime":"2h0min"},{"date":"June 29, 2026","seller":"Kate","dayoff":false,"revenue":3035.0,"start":"3:25:00 PM","end":"5:25:00 PM","livetime":"2h0min"},{"date":"June 29, 2026","seller":"Lyn","dayoff":false,"revenue":2903.0,"start":"5:25:00 PM","end":"7:00:00 PM","livetime":"1h25min"},{"date":"June 30, 2026","seller":"Lyn","dayoff":false,"revenue":2494.0,"start":"11:00:00 PM","end":"1:00:00 PM","livetime":"2h0min"},{"date":"June 30, 2026","seller":"Kate","dayoff":false,"revenue":4142.0,"start":"1:00:00 PM","end":"3:00:00 PM","livetime":"2h0min"},{"date":"June 30, 2026","seller":"Lyn","dayoff":false,"revenue":7981.0,"start":"3:00:00 PM","end":"5:00:00 PM","livetime":"2h0min"},{"date":"June 30, 2026","seller":"Kate","dayoff":false,"revenue":4604.0,"start":"5:00:00 PM","end":"7:00:00 PM","livetime":"2h0min"},{"date":"July 1, 2026","seller":"Lyn","dayoff":false,"revenue":4146.0,"start":"11:26:00 AM","end":"1:26:00 PM","livetime":"2h0min"},{"date":"July 1, 2026","seller":"Kate","dayoff":false,"revenue":5035.0,"start":"1:26:00 PM","end":"3:26:00 PM","livetime":"2h0min"},{"date":"July 1, 2026","seller":"Lyn","dayoff":false,"revenue":3564.0,"start":"3:45:00 PM","end":"4:15:00 AM","livetime":"0h30min"},{"date":"July 1, 2026","seller":"Kate","dayoff":false,"revenue":2005.0,"start":"4:15:00 AM","end":"6:05:00 PM","livetime":"1h50min"},{"date":"July 2, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 2, 2026","seller":"Lyn","dayoff":false,"revenue":10073.0,"start":"11:26:00 AM","end":"1:38:00 PM","livetime":"2h12min"},{"date":"July 2, 2026","seller":"Lyn","dayoff":false,"revenue":7889.0,"start":"4:11:00 PM","end":"6:17:00 PM","livetime":"2h6min"},{"date":"July 3, 2026","seller":"Kate","dayoff":false,"revenue":11071.0,"start":"11:01:00 AM","end":"1:01:00 PM","livetime":"2h0min"},{"date":"July 3, 2026","seller":"Lyn","dayoff":false,"revenue":1412.0,"start":"1:01:00 PM","end":"3:01:00 PM","livetime":"2h0min"},{"date":"July 3, 2026","seller":"Kate","dayoff":false,"revenue":8266.0,"start":"3:01:00 PM","end":"5:01:00 PM","livetime":"2h0min"},{"date":"July 3, 2026","seller":"Lyn","dayoff":false,"revenue":3904.0,"start":"5:01:00 PM","end":"7:01:00 PM","livetime":"2h0min"},{"date":"July 4, 2026","seller":"Lyn","dayoff":false,"revenue":8122.0,"start":"11:00:00 AM","end":"1:00:00 PM","livetime":"2h0min"},{"date":"July 4, 2026","seller":"Kate","dayoff":false,"revenue":4637.0,"start":"1:00:00 PM","end":"3:00:00 PM","livetime":"2h0min"},{"date":"July 4, 2026","seller":"Lyn","dayoff":false,"revenue":1964.0,"start":"3:00:00 PM","end":"5:00:00 PM","livetime":"2h0min"},{"date":"July 4, 2026","seller":"Kate","dayoff":false,"revenue":3640.0,"start":"5:00:00 PM","end":"7:00:00 PM","livetime":"2h0min"},{"date":"July 5, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 5, 2026","seller":"Kate","dayoff":false,"revenue":7047.0,"start":"11:05:00 AM","end":"1:18:00 PM","livetime":"2h13min"},{"date":"July 5, 2026","seller":"Kate","dayoff":false,"revenue":5082.0,"start":"4:05:00 PM","end":"6:08:00 PM","livetime":"2h03min"},{"date":"July 6, 2026","seller":"Kate","dayoff":false,"revenue":7741.0,"start":"4:32:00 PM","end":"6:52:00 PM","livetime":""},{"date":"July 6, 2026","seller":"Lyn","dayoff":false,"revenue":379.0,"start":"6:52:00 PM","end":"8:32:00 PM","livetime":"2h0min"},{"date":"July 6, 2026","seller":"Kate","dayoff":false,"revenue":5116.0,"start":"9:55:00 PM","end":"11:15:00 PM","livetime":"1h52min"},{"date":"July 7, 2026","seller":"Kate","dayoff":false,"revenue":2189.0,"start":"11:15:00 PM","end":"1:00:00 AM","livetime":"1h45min"},{"date":"July 7, 2026","seller":"Kate","dayoff":false,"revenue":4752.0,"start":"11:30:00 AM","end":"1:30:00 PM","livetime":"2h0min"},{"date":"July 7, 2026","seller":"Lyn","dayoff":false,"revenue":9783.0,"start":"1:30:00 PM","end":"3:30:00 PM","livetime":"2h0min"},{"date":"July 7, 2026","seller":"Kate","dayoff":false,"revenue":1370.0,"start":"3:30:00 PM","end":"5:30:00 PM","livetime":"2h0min"},{"date":"July 7, 2026","seller":"Lyn","dayoff":false,"revenue":7642.0,"start":"5:30:00 PM","end":"7:44:00 PM","livetime":"2h14min"},{"date":"July 8, 2026","seller":"Kate","dayoff":false,"revenue":6738.0,"start":"10:30:00 AM","end":"12:33:00 PM","livetime":"2h03min"},{"date":"July 8, 2026","seller":"Lyn","dayoff":false,"revenue":2107.0,"start":"12:33:00 PM","end":"2:33:00 PM","livetime":"2h03min"},{"date":"July 8, 2026","seller":"Kate","dayoff":false,"revenue":1379.0,"start":"2:33:00 PM","end":"3:30:00 PM","livetime":"1h33min"},{"date":"July 8, 2026","seller":"Lyn","dayoff":false,"revenue":2979.0,"start":"5:30:00 PM","end":"7:00:00 PM","livetime":"1h30min"},{"date":"July 9, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 9, 2026","seller":"Kate","dayoff":false,"revenue":6066.0,"start":"1:40:00 PM","end":"3:38:00 PM","livetime":"1h58min"},{"date":"July 9, 2026","seller":"Kate","dayoff":false,"revenue":3201.0,"start":"3:45:00 PM","end":"4:42:00 PM","livetime":"0h58min"},{"date":"July 9, 2026","seller":"Kate","dayoff":false,"revenue":0.0,"start":"6:04:00 PM","end":"6:53:00 PM","livetime":"0h49min"},{"date":"July 10, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 10, 2026","seller":"Lyn","dayoff":false,"revenue":4609.0,"start":"11:04:00 AM","end":"1:07:00 PM","livetime":"2h03min"},{"date":"July 10, 2026","seller":"Lyn","dayoff":false,"revenue":8960.0,"start":"5:00:00 PM","end":"7:00:00 PM","livetime":"2h0min"},{"date":"July 11, 2026","seller":"Kate","dayoff":false,"revenue":2744.0,"start":"12:32:00 PM","end":"2:36:00 PM","livetime":"2h04min"},{"date":"July 11, 2026","seller":"Kate","dayoff":false,"revenue":1136.0,"start":"2:36:00 PM","end":"4:40:00 PM","livetime":"2h04min"},{"date":"July 11, 2026","seller":"Lyn","dayoff":false,"revenue":2244.0,"start":"4:40:00 PM","end":"6:40:00 PM","livetime":"2h0min"},{"date":"July 11, 2026","seller":"Kate","dayoff":false,"revenue":2206.0,"start":"6:40:00 PM","end":"8:00:00 PM","livetime":"1h20min"},{"date":"July 12, 2026","seller":"Lyn","dayoff":false,"revenue":5417.0,"start":"10:50:00 AM","end":"12:54:00 PM","livetime":"2h04min"},{"date":"July 12, 2026","seller":"Lyn","dayoff":false,"revenue":5841.0,"start":"12:54:00 PM","end":"2:54:00 PM","livetime":"2h0min"},{"date":"July 12, 2026","seller":"Kate","dayoff":false,"revenue":2398.0,"start":"2:54:00 PM","end":"4:54:00 PM","livetime":"2h0min"},{"date":"July 12, 2026","seller":"Kate","dayoff":false,"revenue":1598.0,"start":"4:54:00 PM","end":"6:42:00 PM","livetime":"1h42min"},{"date":"July 13, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 13, 2026","seller":"Kate","dayoff":false,"revenue":12508.0,"start":"1:31:00 PM","end":"4:01:00 PM","livetime":"2h30min"},{"date":"July 13, 2026","seller":"Kate","dayoff":false,"revenue":2206.0,"start":"5:31:00 PM","end":"7:00:00 PM","livetime":"1h30min"},{"date":"July 14, 2026","seller":"Lyn","dayoff":false,"revenue":4506.0,"start":"11:10:00 AM","end":"1:10:00 PM","livetime":"2h"},{"date":"July 14, 2026","seller":"Kate","dayoff":false,"revenue":5306.0,"start":"1:10:00 PM","end":"3:10:00 PM","livetime":"2h"},{"date":"July 14, 2026","seller":"Lyn","dayoff":false,"revenue":2819.0,"start":"4:33:00 PM","end":"5:45:00 PM","livetime":"1h10min"},{"date":"July 14, 2026","seller":"Kate","dayoff":false,"revenue":4119.0,"start":"5:45:00 PM","end":"6:55:00 PM","livetime":"1h10min"},{"date":"July 15, 2026","seller":"Kate","dayoff":false,"revenue":8765.0,"start":"10:50:00 AM","end":"12:50:00 PM","livetime":"2h0min"},{"date":"July 15, 2026","seller":"Kate","dayoff":false,"revenue":6319.0,"start":"12:50:00 PM","end":"2:50:00 PM","livetime":"2h0min"},{"date":"July 15, 2026","seller":"Kate","dayoff":false,"revenue":2406.0,"start":"2:50:00 PM","end":"3:40:00 PM","livetime":"50min"},{"date":"July 16, 2026","seller":"Kate","dayoff":false,"revenue":1757.0,"start":"10:30:00 AM","end":"12:30:00 PM","livetime":"2h"},{"date":"July 16, 2026","seller":"Kate","dayoff":false,"revenue":3884.0,"start":"12:30:00 AM","end":"2:30:00 PM","livetime":"2h"},{"date":"July 16, 2026","seller":"Kate","dayoff":false,"revenue":4590.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h"},{"date":"July 16, 2026","seller":"Kate","dayoff":false,"revenue":2288.0,"start":"4:30:00 PM","end":"6:30:00 PM","livetime":"2h"},{"date":"July 17, 2026","seller":"Kate","dayoff":false,"revenue":4167.0,"start":"11:00:00 PM","end":"1:01:00 PM","livetime":"2h1min"},{"date":"July 17, 2026","seller":"Kate","dayoff":false,"revenue":4451.0,"start":"1:01:00 PM","end":"3:01:00 PM","livetime":"2h"},{"date":"July 17, 2026","seller":"Lyn","dayoff":false,"revenue":1895.0,"start":"3:01:00 PM","end":"5:01:00 PM","livetime":"2h"},{"date":"July 17, 2026","seller":"Kate","dayoff":false,"revenue":938.0,"start":"5:01:00 PM","end":"7:01:00 PM","livetime":"2h"},{"date":"July 18, 2026","seller":"Lyn","dayoff":false,"revenue":8577.0,"start":"12:30:00 PM","end":"2:30:00 PM","livetime":"2h"},{"date":"July 18, 2026","seller":"Kate","dayoff":false,"revenue":2527.0,"start":"2:30:00 PM","end":"4:30:00 PM","livetime":"2h"},{"date":"July 18, 2026","seller":"Lyn","dayoff":false,"revenue":2916.0,"start":"4:30:00 PM","end":"5:45:00 PM","livetime":"1h15min"},{"date":"July 18, 2026","seller":"Kate","dayoff":false,"revenue":560.0,"start":"5:45:00 PM","end":"7:00:00 PM","livetime":"1h15min"},{"date":"July 19, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 19, 2026","seller":"Lyn","dayoff":false,"revenue":5677.0,"start":"11:17:00 AM","end":"1:20:00 PM","livetime":"2h0min"},{"date":"July 20, 2026","seller":"Kate","dayoff":false,"revenue":3957.0,"start":"10:30:00 AM","end":"11:30:00 AM","livetime":"1h0min"},{"date":"July 20, 2026","seller":"Lyn","dayoff":false,"revenue":6138.0,"start":"11:30:00 AM","end":"12:30:00 PM","livetime":"1h0min"},{"date":"July 20, 2026","seller":"Kate","dayoff":false,"revenue":1952.0,"start":"1:34:00 PM","end":"2:35:00 PM","livetime":"1h1min"},{"date":"July 20, 2026","seller":"Lyn","dayoff":false,"revenue":940.0,"start":"5:20:00 PM","end":"6:05:00 PM","livetime":"45min"},{"date":"July 20, 2026","seller":"Kate","dayoff":false,"revenue":4103.0,"start":"6:05:00 PM","end":"6:50:00 PM","livetime":"45min"},{"date":"July 21, 2026","seller":"Kate","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 21, 2026","seller":"Lyn","dayoff":false,"revenue":1173.0,"start":"","end":"","livetime":""},{"date":"July 21, 2026","seller":"Lyn","dayoff":false,"revenue":4430.0,"start":"4:29:00 PM","end":"6:36:00 PM","livetime":"2h7min"},{"date":"July 22, 2026","seller":"Kate","dayoff":false,"revenue":6528.0,"start":"11:03:00 AM","end":"1:00:00 PM","livetime":"1h57min"},{"date":"July 22, 2026","seller":"Lyn","dayoff":false,"revenue":7668.0,"start":"2:32:00 PM","end":"4:32:00 PM","livetime":"2h0min"},{"date":"July 22, 2026","seller":"Kate","dayoff":false,"revenue":4795.0,"start":"4:32:00 PM","end":"5:42:00 PM","livetime":"1h10min"},{"date":"July 22, 2026","seller":"Lyn","dayoff":false,"revenue":3219.0,"start":"5:42:00 PM","end":"6:52:00 PM","livetime":"1h10min"},{"date":"July 23, 2026","seller":"Lyn","dayoff":true,"revenue":0.0,"start":"","end":"","livetime":""},{"date":"July 23, 2026","seller":"Kate","dayoff":false,"revenue":5795.0,"start":"11:30:00 AM","end":"1:12:00 PM","livetime":"1h41min"},{"date":"July 23, 2026","seller":"Kate","dayoff":false,"revenue":8254.0,"start":"4:20:00 PM","end":"6:44:00 PM","livetime":"2h23min"},{"date":"July 24, 2026","seller":"Lyn","dayoff":false,"revenue":6244.0,"start":"11:05:00 AM","end":"1:05:00 PM","livetime":"2h0min"}];
+
+const MEMBERS = [
+  {id:'aries', name:'Aries', role:'Video Content Creator', accent:'teal', tabs:['content','video'], password:'aries2026'},
+  {id:'kate',  name:'Kate',  role:'Live Seller', accent:'pink', tabs:['live'], password:'kate2026'},
+  {id:'lyn',   name:'Lyn',  role:'Live Seller', accent:'pink', tabs:['live'], password:'lyn2026'},
+  // Emem removed from the login list for now — add back with: {id:'emem', name:'Emem', role:'Marketplace OIC', accent:'amber', tabs:['content','live','video'], password:'emem2026'},
+];
+const ACCENT_HEX = {teal:'#0FB89C', pink:'#E31C63', amber:'#D97F0A', slate:'#636B7E'};
+const TAB_META = {
+  content:{label:'Content Monitoring', accent:'teal'},
+  live:{label:'Live Selling Sales', accent:'pink'},
+  video:{label:'Video Sales Performance', accent:'amber'},
+};
+
+let currentUser = null;
+let STATE = {content:[], live:[], video:[]};
+let liveFilter = 'all';
+let liveMonthFilter = 'all';
+let liveDayFilter = 'all';
+function parseAnyDate(str){
+  if(!str) return null;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(str)) return new Date(str+'T00:00:00');
+  const d = new Date(str);
+  return isNaN(d) ? null : d;
+}
+let videoChart = null;
+
+/* ===================== STORAGE ===================== */
+async function loadKey(key, seed){
+  try{
+    const res = await window.storage.get(key, true);
+    if(res && res.value){ return JSON.parse(res.value); }
+    throw new Error('empty');
+  }catch(e){
+    try{ await window.storage.set(key, JSON.stringify(seed), true); }catch(e2){}
+    return JSON.parse(JSON.stringify(seed));
+  }
+}
+async function saveKey(key, data){
+  try{ await window.storage.set(key, JSON.stringify(data), true); }
+  catch(e){ console.error('Save failed', key, e); }
+}
+
+async function initData(){
+  STATE.content = await loadKey('mc_content_v1', SEED_CONTENT);
+  STATE.live = await loadKey('mc_live_v2', SEED_LIVE);
+  STATE.video = await loadKey('mc_video_v1', SEED_VIDEO);
+}
+
+/* ===================== HELPERS ===================== */
+function peso(n){
+  n = Number(n)||0;
+  return '\u20b1' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function pesoShort(n){
+  n = Number(n)||0;
+  return '\u20b1' + n.toLocaleString('en-PH', {maximumFractionDigits:0});
+}
+function fmtDate(iso){
+  if(!iso) return '';
+  const d = new Date(iso+'T00:00:00');
+  if(isNaN(d)) return iso;
+  return d.toLocaleDateString('en-PH', {month:'short', day:'numeric', year:'numeric'});
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function initials(name){ return name.slice(0,2).toUpperCase(); }
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function extractFolderId(url){
+  const m = url && url.match(/folders\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+function togglePreview(pid){
+  const row = document.getElementById('row-'+pid);
+  if(!row) return;
+  row.style.display = row.style.display==='none' ? 'table-row' : 'none';
+}
+
+/* ===================== LOGIN ===================== */
+let pendingMember = null;
+
+function renderLogin(){
+  const grid = document.getElementById('member-grid');
+  grid.innerHTML = '';
+  MEMBERS.forEach(m=>{
+    const hex = ACCENT_HEX[m.accent];
+    const btn = document.createElement('button');
+    btn.className = 'member-btn';
+    btn.style.setProperty('--accent', hex);
+    btn.innerHTML = `
+      <div class="member-avatar" style="background:${hex}22; color:${hex};">${initials(m.name)}</div>
+      <div class="member-info">
+        <div class="member-name">${m.name}</div>
+        <div class="member-role">${m.role}</div>
+      </div>
+      <div class="member-arrow">&rarr;</div>`;
+    btn.onclick = ()=> selectMember(m.id);
+    grid.appendChild(btn);
+  });
+}
+
+function selectMember(id){
+  pendingMember = MEMBERS.find(m=>m.id===id);
+  document.getElementById('member-grid').style.display = 'none';
+  document.getElementById('login-sub-text').style.display = 'none';
+  document.getElementById('login-foot-text').style.display = 'none';
+  document.getElementById('guest-login-wrap').style.display = 'none';
+  document.getElementById('password-step').style.display = 'block';
+  document.getElementById('pw-error').style.display = 'none';
+  const pwInput = document.getElementById('pw-input');
+  pwInput.value = '';
+  pwInput.focus();
+}
+
+function backToMembers(){
+  pendingMember = null;
+  document.getElementById('member-grid').style.display = 'flex';
+  document.getElementById('login-sub-text').style.display = 'block';
+  document.getElementById('login-foot-text').style.display = 'block';
+  document.getElementById('guest-login-wrap').style.display = 'block';
+  document.getElementById('password-step').style.display = 'none';
+}
+
+function attemptLogin(){
+  if(!pendingMember) return;
+  const entered = document.getElementById('pw-input').value;
+  if(entered !== pendingMember.password){
+    document.getElementById('pw-error').style.display = 'block';
+    return;
+  }
+  login(pendingMember.id);
+}
+
+document.getElementById('pw-back-btn').addEventListener('click', backToMembers);
+document.getElementById('pw-submit-btn').addEventListener('click', attemptLogin);
+document.getElementById('pw-input').addEventListener('keydown', (e)=>{ if(e.key==='Enter') attemptLogin(); });
+document.getElementById('guest-btn').addEventListener('click', ()=>{
+  currentUser = {id:'guest', name:'Guest', role:'View only', accent:'slate', tabs:['content','live','video']};
+  pendingMember = null;
+  enterApp();
+});
+
+async function login(id){
+  currentUser = MEMBERS.find(m=>m.id===id);
+  pendingMember = null;
+  await enterApp();
+}
+async function enterApp(){
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  await initData();
+  buildNav();
+  paintUserChips();
+  const firstTab = currentUser.tabs[0];
+  showTab(firstTab);
+  startAutoRefresh();
+}
+function logout(){
+  currentUser = null;
+  stopAutoRefresh();
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  backToMembers();
+}
+
+/* ===================== REAL-TIME REFRESH ===================== */
+// Polls shared storage periodically so that when someone else logs new data,
+// it appears here automatically without needing a manual page reload.
+let refreshTimer = null;
+function startAutoRefresh(){
+  stopAutoRefresh();
+  refreshTimer = setInterval(async ()=>{
+    if(!currentUser) return;
+    const prevContent = JSON.stringify(STATE.content);
+    const prevLive = JSON.stringify(STATE.live);
+    const prevVideo = JSON.stringify(STATE.video);
+    await initData();
+    const changed = prevContent !== JSON.stringify(STATE.content)
+      || prevLive !== JSON.stringify(STATE.live)
+      || prevVideo !== JSON.stringify(STATE.video);
+    if(changed){
+      const activeTab = document.querySelector('.nav-item.active');
+      const tabId = activeTab ? activeTab.dataset.tab : currentUser.tabs[0];
+      showTab(tabId);
+    }
+  }, 6000);
+}
+function stopAutoRefresh(){
+  if(refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
+}
+
+function paintUserChips(){
+  const hex = ACCENT_HEX[currentUser.accent];
+  [['side-avatar','side-name','side-role'],['side-avatar-m','side-name-m','side-role-m']].forEach(([a,n,r])=>{
+    const av = document.getElementById(a);
+    av.textContent = initials(currentUser.name);
+    av.style.background = hex+'22'; av.style.color = hex;
+    document.getElementById(n).textContent = currentUser.name;
+    document.getElementById(r).textContent = currentUser.role;
+  });
+}
+
+function buildNav(){
+  const wrap = document.getElementById('nav-items');
+  wrap.innerHTML = '';
+  currentUser.tabs.forEach(tabId=>{
+    const meta = TAB_META[tabId];
+    const hex = ACCENT_HEX[meta.accent];
+    const btn = document.createElement('button');
+    btn.className = 'nav-item';
+    btn.dataset.tab = tabId;
+    btn.style.setProperty('--dot-glow', hex+'55');
+    btn.style.color = 'var(--muted)';
+    btn.innerHTML = `<span class="nav-dot" style="background:${hex}"></span> ${meta.label}`;
+    btn.onclick = ()=> showTab(tabId);
+    wrap.appendChild(btn);
+  });
+}
+
+function showTab(tabId){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tabId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b=>{
+    b.classList.toggle('active', b.dataset.tab===tabId);
+  });
+  if(tabId==='content') renderContent();
+  if(tabId==='live') renderLive();
+  if(tabId==='video') renderVideo();
+}
+
+/* ===================== CONTENT TAB ===================== */
+function renderContent(){
+  document.getElementById('date-content').textContent = fmtDate(todayISO());
+  const canEdit = currentUser.tabs.includes('content') && currentUser.id!=='guest';
+  document.getElementById('content-form-panel').style.display = canEdit ? 'block':'none';
+
+  const rows = [...STATE.content].sort((a,b)=> b.date.localeCompare(a.date));
+  const total = rows.length;
+  const completed = rows.filter(r=>r.status==='Completed').length;
+  const pending = rows.filter(r=>r.status!=='Completed').length;
+  const rate = total ? Math.round(completed/total*100) : 0;
+
+  document.getElementById('content-stats').innerHTML = [
+    statCard('teal','Total content logged', total, 'all entries'),
+    statCard('good','Completed', completed, 'finished'),
+    statCard('amber','Pending / in progress', pending, 'still needs completion'),
+    statCard('pink','On-time rate', rate+'%', 'completed vs total'),
+  ].join('');
+
+  const tbody = document.getElementById('content-tbody');
+  if(rows.length===0){
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No content logged yet.</td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map(r=>{
+      const folderId = r.driveLink ? extractFolderId(r.driveLink) : null;
+      const pid = 'prev-'+r._id;
+      const mainRow = `<tr>
+        <td class="mono">${fmtDate(r.date)}</td>
+        <td>${r.title||'Tiktok Content Aries'}</td>
+        <td>${r.file||'&mdash;'}</td>
+        <td>${folderId ? `<button class="btn btn-teal btn-sm" onclick="togglePreview('${pid}')">&#9654; Watch</button>` : '&mdash;'}</td>
+        <td><span class="badge badge-high">${r.priority||'High'}</span></td>
+        <td>${statusBadge(r.status)}</td>
+        <td class="mono">${fmtDate(r.deadline)}</td>
+        <td>${canEdit ? `<button class="row-del" onclick="deleteContent('${r._id}')">&times;</button>` : ''}</td>
+      </tr>`;
+      const previewRow = folderId ? `<tr id="row-${pid}" style="display:none;"><td colspan="8" style="padding:0;">
+        <div style="padding:14px 20px; background:var(--surface-2); border-bottom:1px solid var(--border);">
+          <iframe src="https://drive.google.com/embeddedfolderview?id=${folderId}#grid" style="width:100%; height:360px; border:1px solid var(--border); border-radius:10px; background:#fff;" loading="lazy"></iframe>
+          <div class="hint">If the video doesn't load here, <a href="${r.driveLink}" target="_blank" rel="noopener" style="color:var(--teal);font-weight:600;">open the folder directly in Google Drive</a>.</div>
+        </div>
+      </td></tr>` : '';
+      return mainRow + previewRow;
+    }).join('');
+  }
+}
+function statusBadge(s){
+  if(s==='Completed') return `<span class="badge badge-done">Completed</span>`;
+  if(s==='In Progress') return `<span class="badge badge-progress">In Progress</span>`;
+  return `<span class="badge badge-pending">Pending</span>`;
+}
+function statCard(color,label,value,sub){
+  const hex = ACCENT_HEX[color] || (color==='good'?'#189A5D':'#636B7E');
+  return `<div class="stat-card">
+    <div class="stat-label"><span class="sq" style="background:${hex}"></span>${label}</div>
+    <div class="stat-value">${value}</div>
+    <div class="stat-sub">${sub}</div>
+  </div>`;
+}
+document.getElementById('c-add-btn').addEventListener('click', async ()=>{
+  const date = document.getElementById('c-date').value || todayISO();
+  const file = document.getElementById('c-file').value.trim();
+  const status = document.getElementById('c-status').value;
+  const deadline = document.getElementById('c-deadline').value || date;
+  if(!file){ alert('Enter a topic or file name.'); return; }
+  STATE.content.push({_id:uid(), date, title:'Tiktok Content Aries', deliverable:3, priority:'High', status, file, deadline});
+  await saveKey('mc_content_v1', STATE.content);
+  document.getElementById('c-file').value='';
+  renderContent();
+});
+async function deleteContent(id){
+  STATE.content = STATE.content.filter(r=>r._id!==id);
+  await saveKey('mc_content_v1', STATE.content);
+  renderContent();
+}
+// backfill ids for seed rows
+SEED_CONTENT.forEach(r=>{ if(!r._id) r._id = uid(); });
+
+/* ===================== LIVE SELLING TAB ===================== */
+function renderLive(){
+  document.getElementById('date-live').textContent = fmtDate(todayISO());
+  const isGuest = currentUser.id==='guest';
+  document.getElementById('live-form-panel').style.display = isGuest ? 'none' : 'block';
+
+  // seller field: sellers only see themselves locked, Emem can choose
+  const sellerField = document.getElementById('l-seller-field');
+  const sellerSelect = document.getElementById('l-seller');
+  if(currentUser.id==='emem'){
+    sellerSelect.innerHTML = `<option>Kate</option><option>Lyn</option>`;
+    sellerSelect.disabled = false;
+  } else {
+    sellerSelect.innerHTML = `<option>${currentUser.name}</option>`;
+    sellerSelect.disabled = true;
+  }
+
+  const sellers = ['Kate','Lyn'];
+
+  // build month options from all dates present in the data
+  const monthMap = {}; // 'YYYY-MM' -> label
+  STATE.live.forEach(r=>{
+    const d = parseAnyDate(r.date);
+    if(!d) return;
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    monthMap[key] = d.toLocaleDateString('en-PH', {month:'long', year:'numeric'});
+  });
+  const monthKeys = Object.keys(monthMap).sort();
+  if(!monthKeys.includes(liveMonthFilter) && liveMonthFilter!=='all') liveMonthFilter = 'all';
+  const monthSelect = document.getElementById('live-month-filter');
+  monthSelect.innerHTML = ['<option value="all">All months</option>']
+    .concat(monthKeys.map(k=>`<option value="${k}" ${liveMonthFilter===k?'selected':''}>${monthMap[k]}</option>`)).join('');
+  monthSelect.value = liveMonthFilter;
+  monthSelect.onchange = ()=>{ liveMonthFilter = monthSelect.value; liveDayFilter='all'; renderLive(); };
+
+  // build day options for the selected month
+  const daySet = new Set();
+  STATE.live.forEach(r=>{
+    const d = parseAnyDate(r.date);
+    if(!d) return;
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(liveMonthFilter==='all' || key===liveMonthFilter) daySet.add(d.getDate());
+  });
+  const dayList = [...daySet].sort((a,b)=>a-b);
+  const daySelect = document.getElementById('live-day-filter');
+  if(!dayList.includes(Number(liveDayFilter)) && liveDayFilter!=='all') liveDayFilter = 'all';
+  daySelect.innerHTML = ['<option value="all">All days</option>']
+    .concat(dayList.map(d=>`<option value="${d}" ${String(liveDayFilter)===String(d)?'selected':''}>Day ${d}</option>`)).join('');
+  daySelect.value = liveDayFilter;
+  daySelect.onchange = ()=>{ liveDayFilter = daySelect.value; renderLive(); };
+
+  // rows filtered by month/day (used for both stats and table)
+  const withinPeriod = (r)=>{
+    const d = parseAnyDate(r.date);
+    if(!d) return liveMonthFilter==='all' && liveDayFilter==='all';
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(liveMonthFilter!=='all' && key!==liveMonthFilter) return false;
+    if(liveDayFilter!=='all' && d.getDate()!==Number(liveDayFilter)) return false;
+    return true;
+  };
+  const periodRows = STATE.live.filter(withinPeriod);
+
+  const totals = {};
+  sellers.forEach(s=> totals[s] = {sales:0, sessions:0});
+  periodRows.forEach(r=>{
+    if(r.dayoff) return;
+    if(!totals[r.seller]) totals[r.seller] = {sales:0, sessions:0};
+    totals[r.seller].sales += Number(r.revenue)||0;
+    totals[r.seller].sessions += 1;
+  });
+  const grand = sellers.reduce((a,s)=> a+(totals[s]?totals[s].sales:0), 0);
+
+  const periodLabel = liveMonthFilter==='all' ? 'all-time' : (monthMap[liveMonthFilter] + (liveDayFilter!=='all' ? ', day '+liveDayFilter : ''));
+  const cards = [];
+  sellers.forEach((s,i)=>{
+    const hex = i===0 ? ACCENT_HEX.pink : ACCENT_HEX.teal;
+    const t = totals[s] || {sales:0,sessions:0};
+    cards.push(`<div class="stat-card">
+      <div class="stat-label"><span class="sq" style="background:${hex}"></span>${s} &mdash; sales (${periodLabel})</div>
+      <div class="stat-value">${pesoShort(t.sales)}</div>
+      <div class="stat-sub">${t.sessions} live session${t.sessions===1?'':'s'}</div>
+    </div>`);
+  });
+  cards.push(`<div class="stat-card">
+    <div class="stat-label"><span class="sq" style="background:${ACCENT_HEX.amber}"></span>Combined total</div>
+    <div class="stat-value">${pesoShort(grand)}</div>
+    <div class="stat-sub">Kate + Lyn combined, ${periodLabel}</div>
+  </div>`);
+  document.getElementById('live-stats').innerHTML = cards.join('');
+
+  // filter chips
+  const filterWrap = document.getElementById('live-filter');
+  const filters = [['all','All'],['Kate','Kate'],['Lyn','Lyn']];
+  filterWrap.innerHTML = filters.map(([k,label])=>
+    `<button class="chip-filter ${liveFilter===k?'active':''}" data-f="${k}" style="${liveFilter===k?`background:${ACCENT_HEX.pink}`:''}">${label}</button>`
+  ).join('');
+  filterWrap.querySelectorAll('.chip-filter').forEach(b=>{
+    b.onclick = ()=>{ liveFilter = b.dataset.f; renderLive(); };
+  });
+
+  let rows = periodRows.slice().sort((a,b)=>{
+    const da = parseAnyDate(a.date), db = parseAnyDate(b.date);
+    if(da && db) return db - da;
+    return (b.date||'').localeCompare(a.date||'');
+  });
+  if(liveFilter!=='all') rows = rows.filter(r=>r.seller===liveFilter);
+
+  const tbody = document.getElementById('live-tbody');
+  if(rows.length===0){
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-note">No sales logged yet.</td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map(r=>{
+      const hex = r.seller==='Kate' ? ACCENT_HEX.pink : ACCENT_HEX.teal;
+      return `<tr>
+        <td class="mono">${fmtDate(r.date)}</td>
+        <td><span class="seller-tag"><span class="sq" style="background:${hex}"></span>${r.seller}</span></td>
+        <td class="mono">${r.dayoff? '&mdash;' : (r.start||'&mdash;')}</td>
+        <td class="mono">${r.dayoff? '&mdash;' : (r.end||'&mdash;')}</td>
+        <td class="mono">${r.dayoff? `<span class="badge badge-off">Day-off</span>` : (r.livetime||'&mdash;')}</td>
+        <td class="mono">${r.dayoff? '&mdash;' : peso(r.revenue)}</td>
+        <td>${isGuest ? '' : `<button class="row-del" onclick="deleteLive('${r._id}')">&times;</button>`}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+function computeLiveTime(start,end){
+  if(!start || !end) return '';
+  const [sh,sm] = start.split(':').map(Number);
+  const [eh,em] = end.split(':').map(Number);
+  let mins = (eh*60+em) - (sh*60+sm);
+  if(mins<0) mins += 24*60;
+  const h = Math.floor(mins/60), m = mins%60;
+  return `${h}h${m}min`;
+}
+document.getElementById('l-add-btn').addEventListener('click', async ()=>{
+  const seller = document.getElementById('l-seller').value;
+  const date = document.getElementById('l-date').value || todayISO();
+  const dayoff = document.getElementById('l-dayoff').checked;
+  const start = document.getElementById('l-start').value;
+  const end = document.getElementById('l-end').value;
+  const revenue = parseFloat(document.getElementById('l-rev').value)||0;
+  if(!dayoff && !revenue && !start){ alert('Enter sales or check Day-off.'); return; }
+  STATE.live.push({
+    _id:uid(), date, seller, dayoff,
+    revenue: dayoff?0:revenue,
+    start: dayoff?'':start, end: dayoff?'':end,
+    livetime: dayoff?'':computeLiveTime(start,end)
+  });
+  await saveKey('mc_live_v2', STATE.live);
+  document.getElementById('l-rev').value='';
+  document.getElementById('l-start').value='';
+  document.getElementById('l-end').value='';
+  document.getElementById('l-dayoff').checked=false;
+  renderLive();
+});
+async function deleteLive(id){
+  STATE.live = STATE.live.filter(r=>r._id!==id);
+  await saveKey('mc_live_v2', STATE.live);
+  renderLive();
+}
+SEED_LIVE.forEach(r=>{ if(!r._id) r._id = uid(); });
+
+/* ===================== VIDEO SALES TAB ===================== */
+function julyDates(){
+  const arr = [];
+  for(let d=1; d<=31; d++){ arr.push('2026-07-'+String(d).padStart(2,'0')); }
+  return arr;
+}
+function renderVideo(){
+  document.getElementById('date-video').textContent = fmtDate(todayISO());
+  const isGuest = currentUser.id==='guest';
+  document.getElementById('video-form-panel').style.display = isGuest ? 'none' : 'block';
+  const byDate = {};
+  STATE.video.forEach(r=> byDate[r.date] = r);
+  const dates = julyDates();
+
+  const logged = dates.filter(d=>byDate[d]);
+  const totalGMV = logged.reduce((a,d)=> a + (Number(byDate[d].gmv)||0), 0);
+  const totalOrders = logged.reduce((a,d)=> a + (Number(byDate[d].orders)||0), 0);
+  const avgCtr = logged.length ? (logged.reduce((a,d)=> a+(Number(byDate[d].ctr)||0),0)/logged.length*100) : 0;
+  const avgCtor = logged.length ? (logged.reduce((a,d)=> a+(Number(byDate[d].ctor)||0),0)/logged.length*100) : 0;
+
+  document.getElementById('video-stats').innerHTML = [
+    statCard('amber','Total GMV (to date)', pesoShort(totalGMV), logged.length+' / 31 days logged'),
+    statCard('teal','Total SKU orders', totalOrders, 'attributed orders'),
+    statCard('pink','Avg. click-through rate', avgCtr.toFixed(2)+'%', 'video CTR'),
+    statCard('good','Avg. CTOR', avgCtor.toFixed(2)+'%', 'click-to-order rate'),
+  ].join('');
+
+  // chart
+  const ctx = document.getElementById('video-chart');
+  const chartData = dates.map(d=> byDate[d] ? Number(byDate[d].gmv) : null);
+  const labels = dates.map(d=> d.slice(8,10));
+  if(videoChart) videoChart.destroy();
+  videoChart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[{
+        label:'Video-attributed GMV',
+        data:chartData,
+        borderColor:'#D97F0A',
+        backgroundColor:'rgba(217,127,10,.12)',
+        fill:true, tension:.35, spanGaps:false,
+        pointRadius:2.5, pointBackgroundColor:'#D97F0A',
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:(c)=> peso(c.raw)}}},
+      scales:{
+        x:{grid:{color:'#DFE2EA'}, ticks:{color:'#636B7E', font:{family:'JetBrains Mono', size:10}}},
+        y:{grid:{color:'#DFE2EA'}, ticks:{color:'#636B7E', font:{family:'JetBrains Mono', size:10}, callback:(v)=>'\u20b1'+v.toLocaleString()}}
+      }
+    }
+  });
+
+  const tbody = document.getElementById('video-tbody');
+  tbody.innerHTML = [...dates].reverse().map(d=>{
+    const r = byDate[d];
+    if(!r){
+      return `<tr><td class="mono">${fmtDate(d)}</td><td colspan="5" class="empty-note">Not yet uploaded</td><td></td></tr>`;
+    }
+    return `<tr>
+      <td class="mono">${fmtDate(d)}</td>
+      <td class="mono">${peso(r.gmv)}</td>
+      <td class="mono">${peso(r.video_gmv)}</td>
+      <td class="mono">${peso(r.indirect_gmv)}</td>
+      <td class="mono">${(r.vv||0).toLocaleString()}</td>
+      <td class="mono">${r.orders||0}</td>
+      <td><button class="row-del" onclick="deleteVideo('${d}')" style="${isGuest?'display:none;':''}">&times;</button></td>
+    </tr>`;
+  }).join('');
+}
+document.getElementById('v-add-btn').addEventListener('click', async ()=>{
+  const date = document.getElementById('v-date').value;
+  if(!date){ alert('Please select a date.'); return; }
+  const gmv = parseFloat(document.getElementById('v-gmv').value)||0;
+  const vgmv = parseFloat(document.getElementById('v-vgmv').value)||0;
+  const igmv = parseFloat(document.getElementById('v-igmv').value)||0;
+  const vv = parseInt(document.getElementById('v-vv').value)||0;
+  const orders = parseInt(document.getElementById('v-orders').value)||0;
+  STATE.video = STATE.video.filter(r=>r.date!==date);
+  STATE.video.push({date, gmv, video_gmv:vgmv, indirect_gmv:igmv, vv, orders});
+  await saveKey('mc_video_v1', STATE.video);
+  ['v-gmv','v-vgmv','v-igmv','v-vv','v-orders'].forEach(id=> document.getElementById(id).value='');
+  renderVideo();
+});
+async function deleteVideo(date){
+  STATE.video = STATE.video.filter(r=>r.date!==date);
+  await saveKey('mc_video_v1', STATE.video);
+  renderVideo();
+}
+
+/* ===================== BOOT ===================== */
+document.getElementById('logout-btn').addEventListener('click', logout);
+document.getElementById('logout-btn-m').addEventListener('click', logout);
+renderLogin();
+</script>
+</body>
+</html>
