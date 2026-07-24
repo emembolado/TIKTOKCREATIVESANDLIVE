@@ -346,7 +346,7 @@ tbody tr:hover{background:var(--surface-2);}
         <div class="panel">
           <div class="panel-head"><div><h3>Content tracker</h3><div class="sub">Most recent first</div></div></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Date</th><th>Project</th><th>Topic / File</th><th>Link</th><th>Priority</th><th>Status</th><th>Deadline</th><th></th></tr></thead>
+            <thead><tr><th>Date</th><th>Project</th><th>Topic / File</th><th>Video</th><th>Priority</th><th>Status</th><th>Deadline</th><th></th></tr></thead>
             <tbody id="content-tbody"></tbody>
           </table></div>
         </div>
@@ -505,6 +505,13 @@ function parseSheetDate(s){
   if(!isNaN(d)) return d.toISOString().slice(0,10);
   return s;
 }
+// The Sheet itself has no Drive-folder column, so we keep the known Drive video
+// links (originally pulled from the Sheet's "File" entries) mapped by date, and
+// merge them back in — this way Aries's uploaded videos keep showing even though
+// the rest of the row (status, priority, etc.) stays live-synced from the Sheet.
+const DRIVE_LINKS_BY_DATE = {};
+SEED_CONTENT.forEach(r=>{ if(r.driveLink) DRIVE_LINKS_BY_DATE[r.date] = r.driveLink; });
+
 async function loadContentFromSheet(){
   try{
     const res = await fetch(SHEET_CSV_URL, {cache:'no-store'});
@@ -526,6 +533,7 @@ async function loadContentFromSheet(){
         status: (status||'Pending').trim(),
         file: (file||'').trim(),
         trelloLink: (trelloLink||'').trim(),
+        driveLink: DRIVE_LINKS_BY_DATE[date] || '',
         deadline: parseSheetDate(deadline) || date,
         notes: (notes||'').trim(),
       });
