@@ -324,8 +324,7 @@ tbody tr:hover{background:var(--surface-2);}
           <div class="header-date" id="date-content"></div>
         </div>
         <div class="stat-row" id="content-stats"></div>
-        <div class="panel" id="content-form-panel">
-          <div class="panel-head"><div><h3>Log new content</h3><div class="sub">Add a new TikTok content deliverable</div></div></div>
+        <div class="panel" id="content-form-panel" style="display:none;">
           <div class="panel-body">
             <div class="form-grid">
               <div class="field"><label>Date</label><input type="date" id="c-date"></div>
@@ -339,9 +338,15 @@ tbody tr:hover{background:var(--surface-2);}
           </div>
         </div>
         <div class="panel">
+          <div class="panel-head">
+            <div><h3>Synced from Google Sheet</h3><div class="sub" id="content-sync-status">Auto-refreshes from Aries's TikTok content tracker</div></div>
+            <a href="https://docs.google.com/spreadsheets/d/1wx6Ge2e0khW5vyx7iWzjPgea-ggTDs5iPjE8PXgLExU/edit?gid=1601241044#gid=1601241044" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Open Sheet &#8599;</a>
+          </div>
+        </div>
+        <div class="panel">
           <div class="panel-head"><div><h3>Content tracker</h3><div class="sub">Most recent first</div></div></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Date</th><th>Project</th><th>Topic / File</th><th>Video</th><th>Priority</th><th>Status</th><th>Deadline</th><th></th></tr></thead>
+            <thead><tr><th>Date</th><th>Project</th><th>Topic / File</th><th>Link</th><th>Priority</th><th>Status</th><th>Deadline</th><th></th></tr></thead>
             <tbody id="content-tbody"></tbody>
           </table></div>
         </div>
@@ -454,6 +459,84 @@ function parseAnyDate(str){
 }
 let videoChart = null;
 
+/* ===================== CONTENT SOURCE (Google Sheet — Aries) ===================== */
+const SHEET_ID = '1wx6Ge2e0khW5vyx7iWzjPgea-ggTDs5iPjE8PXgLExU';
+const SHEET_GID = '1601241044';
+const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
+
+function parseCSV(text){
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(inQuotes){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i++; }
+        else { inQuotes = false; }
+      } else field += c;
+    } else {
+      if(c === '"') inQuotes = true;
+      else if(c === ','){ row.push(field); field = ''; }
+      else if(c === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
+      else if(c === '\r'){ /* skip */ }
+      else field += c;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+function parseSheetDate(s){
+  if(!s) return '';
+  s = s.trim();
+  if(!s) return '';
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){
+    return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  }
+  const months = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const parts = s.replace(/,/g,'').trim().split(/\s+/);
+  if(parts.length === 3){
+    const mi = months.indexOf(parts[0].toLowerCase());
+    if(mi > -1){
+      return `${parts[2]}-${String(mi+1).padStart(2,'0')}-${String(parseInt(parts[1],10)).padStart(2,'0')}`;
+    }
+  }
+  const d = new Date(s);
+  if(!isNaN(d)) return d.toISOString().slice(0,10);
+  return s;
+}
+async function loadContentFromSheet(){
+  try{
+    const res = await fetch(SHEET_CSV_URL, {cache:'no-store'});
+    if(!res.ok) throw new Error('sheet fetch failed');
+    const text = await res.text();
+    const rows = parseCSV(text);
+    const items = [];
+    for(let i = 1; i < rows.length; i++){
+      const r = rows[i];
+      if(!r || !r[0] || !r[0].trim()) continue;
+      const [timeline, projectTitle, deliverable, priority, status, file, trelloLink, deadline, notes] = r;
+      const date = parseSheetDate(timeline);
+      items.push({
+        _id: 'sheet-' + i,
+        date,
+        title: (projectTitle||'').trim() || 'Tiktok Content Aries',
+        deliverable: parseInt(deliverable,10) || 3,
+        priority: (priority||'High').trim(),
+        status: (status||'Pending').trim(),
+        file: (file||'').trim(),
+        trelloLink: (trelloLink||'').trim(),
+        deadline: parseSheetDate(deadline) || date,
+        notes: (notes||'').trim(),
+      });
+    }
+    return items;
+  }catch(e){
+    console.error('Sheet load failed', e);
+    return null;
+  }
+}
+
 /* ===================== STORAGE (Firebase Realtime Database) ===================== */
 const DB_URL = 'https://marketplace-creative-default-rtdb.asia-southeast1.firebasedatabase.app';
 
@@ -477,20 +560,20 @@ async function saveKey(key, data){
 }
 
 async function initData(){
-  STATE.content = await loadKey('mc_content_v1', SEED_CONTENT);
+  STATE.content = (await loadContentFromSheet()) || SEED_CONTENT;
   STATE.live = await loadKey('mc_live_v2', SEED_LIVE);
   STATE.video = await loadKey('mc_video_v1', SEED_VIDEO);
 }
 
-// poll Firebase every few seconds so everyone sees new sales entries without refreshing
+// poll Firebase + the Google Sheet every few seconds so everyone sees new entries without refreshing
 function startRealtimeSync(){
   setInterval(async ()=>{
     if(!currentUser) return;
     try{
-      const [liveVal, contentVal, videoVal] = await Promise.all([
+      const [liveVal, videoVal, contentVal] = await Promise.all([
         fetch(`${DB_URL}/mc_live_v2.json`).then(r=>r.json()).catch(()=>null),
-        fetch(`${DB_URL}/mc_content_v1.json`).then(r=>r.json()).catch(()=>null),
         fetch(`${DB_URL}/mc_video_v1.json`).then(r=>r.json()).catch(()=>null),
+        loadContentFromSheet(),
       ]);
       if(liveVal!==null && JSON.stringify(liveVal)!==JSON.stringify(STATE.live)){
         STATE.live = liveVal;
@@ -501,6 +584,8 @@ function startRealtimeSync(){
         STATE.content = contentVal;
         const p = document.getElementById('panel-content');
         if(p && p.classList.contains('active')) renderContent();
+        const stamp = document.getElementById('content-sync-status');
+        if(stamp) stamp.textContent = 'Auto-refreshes from Aries\'s TikTok content tracker \u2022 last synced ' + new Date().toLocaleTimeString();
       }
       if(videoVal!==null && JSON.stringify(videoVal)!==JSON.stringify(STATE.video)){
         STATE.video = videoVal;
@@ -508,7 +593,7 @@ function startRealtimeSync(){
         if(p && p.classList.contains('active')) renderVideo();
       }
     }catch(e){ /* silent — retry on next tick */ }
-  }, 4000);
+  }, 5000);
 }
 
 /* ===================== HELPERS ===================== */
@@ -694,8 +779,7 @@ function showTab(tabId){
 /* ===================== CONTENT TAB ===================== */
 function renderContent(){
   document.getElementById('date-content').textContent = fmtDate(todayISO());
-  const canEdit = currentUser.tabs.includes('content') && currentUser.id!=='guest';
-  document.getElementById('content-form-panel').style.display = canEdit ? 'block':'none';
+  document.getElementById('content-form-panel').style.display = 'none';
 
   const rows = [...STATE.content].sort((a,b)=> b.date.localeCompare(a.date));
   const total = rows.length;
@@ -715,17 +799,22 @@ function renderContent(){
     tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No content logged yet.</td></tr>`;
   } else {
     tbody.innerHTML = rows.map(r=>{
+      // legacy rows (before the sheet sync) may still carry a Drive folder link
       const folderId = r.driveLink ? extractFolderId(r.driveLink) : null;
+      const link = r.trelloLink || r.driveLink || '';
       const pid = 'prev-'+r._id;
+      const linkCell = folderId
+        ? `<button class="btn btn-teal btn-sm" onclick="togglePreview('${pid}')">&#9654; Watch</button>`
+        : (link ? `<a href="${link}" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Open &#8599;</a>` : '&mdash;');
       const mainRow = `<tr>
         <td class="mono">${fmtDate(r.date)}</td>
         <td>${r.title||'Tiktok Content Aries'}</td>
         <td>${r.file||'&mdash;'}</td>
-        <td>${folderId ? `<button class="btn btn-teal btn-sm" onclick="togglePreview('${pid}')">&#9654; Watch</button>` : '&mdash;'}</td>
+        <td>${linkCell}</td>
         <td><span class="badge badge-high">${r.priority||'High'}</span></td>
         <td>${statusBadge(r.status)}</td>
         <td class="mono">${fmtDate(r.deadline)}</td>
-        <td>${canEdit ? `<button class="row-del" onclick="deleteContent('${r._id}')">&times;</button>` : ''}</td>
+        <td></td>
       </tr>`;
       const previewRow = folderId ? `<tr id="row-${pid}" style="display:none;"><td colspan="8" style="padding:0;">
         <div style="padding:14px 20px; background:var(--surface-2); border-bottom:1px solid var(--border);">
@@ -750,23 +839,8 @@ function statCard(color,label,value,sub){
     <div class="stat-sub">${sub}</div>
   </div>`;
 }
-document.getElementById('c-add-btn').addEventListener('click', async ()=>{
-  const date = document.getElementById('c-date').value || todayISO();
-  const file = document.getElementById('c-file').value.trim();
-  const status = document.getElementById('c-status').value;
-  const deadline = document.getElementById('c-deadline').value || date;
-  if(!file){ alert('Enter a topic or file name.'); return; }
-  STATE.content.push({_id:uid(), date, title:'Tiktok Content Aries', deliverable:3, priority:'High', status, file, deadline});
-  await saveKey('mc_content_v1', STATE.content);
-  document.getElementById('c-file').value='';
-  renderContent();
-});
-async function deleteContent(id){
-  STATE.content = STATE.content.filter(r=>r._id!==id);
-  await saveKey('mc_content_v1', STATE.content);
-  renderContent();
-}
-// backfill ids for seed rows
+// Content is now synced read-only from Aries's Google Sheet (see loadContentFromSheet).
+// backfill ids for the offline fallback seed, used only if the Sheet fetch fails
 SEED_CONTENT.forEach(r=>{ if(!r._id) r._id = uid(); });
 
 /* ===================== LIVE SELLING TAB ===================== */
