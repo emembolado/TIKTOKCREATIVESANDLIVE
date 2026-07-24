@@ -454,26 +454,61 @@ function parseAnyDate(str){
 }
 let videoChart = null;
 
-/* ===================== STORAGE ===================== */
+/* ===================== STORAGE (Firebase Realtime Database) ===================== */
+const DB_URL = 'https://marketplace-creative-default-rtdb.asia-southeast1.firebasedatabase.app';
+
 async function loadKey(key, seed){
   try{
-    const res = await window.storage.get(key, true);
-    if(res && res.value){ return JSON.parse(res.value); }
-    throw new Error('empty');
+    const res = await fetch(`${DB_URL}/${key}.json`);
+    const val = await res.json();
+    if(val !== null && val !== undefined){ return val; }
+    // nothing saved yet — seed the database so everyone starts from the same data
+    try{ await fetch(`${DB_URL}/${key}.json`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(seed)}); }catch(e2){}
+    return JSON.parse(JSON.stringify(seed));
   }catch(e){
-    try{ await window.storage.set(key, JSON.stringify(seed), true); }catch(e2){}
+    console.error('Load failed', key, e);
     return JSON.parse(JSON.stringify(seed));
   }
 }
 async function saveKey(key, data){
-  try{ await window.storage.set(key, JSON.stringify(data), true); }
-  catch(e){ console.error('Save failed', key, e); }
+  try{
+    await fetch(`${DB_URL}/${key}.json`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+  }catch(e){ console.error('Save failed', key, e); }
 }
 
 async function initData(){
   STATE.content = await loadKey('mc_content_v1', SEED_CONTENT);
   STATE.live = await loadKey('mc_live_v2', SEED_LIVE);
   STATE.video = await loadKey('mc_video_v1', SEED_VIDEO);
+}
+
+// poll Firebase every few seconds so everyone sees new sales entries without refreshing
+function startRealtimeSync(){
+  setInterval(async ()=>{
+    if(!currentUser) return;
+    try{
+      const [liveVal, contentVal, videoVal] = await Promise.all([
+        fetch(`${DB_URL}/mc_live_v2.json`).then(r=>r.json()).catch(()=>null),
+        fetch(`${DB_URL}/mc_content_v1.json`).then(r=>r.json()).catch(()=>null),
+        fetch(`${DB_URL}/mc_video_v1.json`).then(r=>r.json()).catch(()=>null),
+      ]);
+      if(liveVal!==null && JSON.stringify(liveVal)!==JSON.stringify(STATE.live)){
+        STATE.live = liveVal;
+        const p = document.getElementById('panel-live');
+        if(p && p.classList.contains('active')) renderLive();
+      }
+      if(contentVal!==null && JSON.stringify(contentVal)!==JSON.stringify(STATE.content)){
+        STATE.content = contentVal;
+        const p = document.getElementById('panel-content');
+        if(p && p.classList.contains('active')) renderContent();
+      }
+      if(videoVal!==null && JSON.stringify(videoVal)!==JSON.stringify(STATE.video)){
+        STATE.video = videoVal;
+        const p = document.getElementById('panel-video');
+        if(p && p.classList.contains('active')) renderVideo();
+      }
+    }catch(e){ /* silent — retry on next tick */ }
+  }, 4000);
 }
 
 /* ===================== HELPERS ===================== */
@@ -992,6 +1027,7 @@ async function deleteVideo(date){
 document.getElementById('logout-btn').addEventListener('click', logout);
 document.getElementById('logout-btn-m').addEventListener('click', logout);
 renderLogin();
+startRealtimeSync();
 </script>
 </body>
 </html>
